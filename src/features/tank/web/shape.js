@@ -53,6 +53,33 @@ import { K } from './kit.js';
   /* A bar that follows the outline, from offset a (outside) to b (inside). */
   function band(plan, a, b, y0, y1, r = 0) { const g = []; plan.loops.forEach((l) => { const A = plan.line(l, a, r), B = plan.line(l, b, r); g.push(walls([A], y0, y1), walls([B], y0, y1, true)); const pos = [], nor = [], uv = [], idx = []; A.forEach((p, i) => { const q = B[i]; pos.push(p.x, y1, p.z, q.x, y1, q.z); nor.push(0, 1, 0, 0, 1, 0); uv.push(p.x, p.z, q.x, q.z); const k = i * 2, n = ((i + 1) % A.length) * 2; idx.push(k, k + 1, n, k + 1, n + 1, n); }); g.push(build(pos, nor, uv, idx)); }); return merge(g); }
 
-  /* A soft shadow in the shape of the tank. */
-  function shadow(plan, color, opacity, grow = .1, low = 0) { const n = 256, b = plan.box, W = max(b.x1 - b.x0, b.z1 - b.z0) + 3.4, c = document.createElement('canvas'); c.width = c.height = n; const x = c.getContext('2d'), k = n / W, soft = 'filter' in CanvasRenderingContext2D.prototype; x.fillStyle = '#fff'; if (soft) x.filter = `blur(${.24 * k}px)`; else x.globalAlpha = .5; x.beginPath(); plan.cells.forEach(([i, j]) => x.rect(((i - .5) * C - plan.mid[0] - grow) * k + n / 2, ((j - .5) * C - plan.mid[1] - grow) * k + n / 2, (C + grow * 2) * k, (C + grow * 2) * k)); x.fill(); const m = new T.Mesh(new T.PlaneGeometry(W, W), new T.MeshBasicMaterial({ map: new T.CanvasTexture(c), color, transparent: true, opacity, depthWrite: false })); m.rotation.x = -PI / 2; m.position.set(plan.mid[0] - .14, low + .004, plan.mid[1] - .16); m.renderOrder = -5; return m; }
+  /* Averages every point with its neighbours, three times over, which is close to a real blur. Done by hand because
+     Safari has no blur for canvases, so on an iPhone the shadow and the glow would have hard edges. */
+  function blur(a, n, r) {
+    let from = a, to = new Float32Array(n * n);
+    for (let pass = 0; pass < 6; pass++) {
+      const step = pass % 2 ? n : 1, across = pass % 2 ? 1 : n;
+      for (let i = 0; i < n; i++) {
+        let sum = 0; for (let j = 0; j <= r; j++) sum += from[i * across + j * step];
+        for (let j = 0; j < n; j++) { to[i * across + j * step] = sum / (r * 2 + 1); if (j + r + 1 < n) sum += from[i * across + (j + r + 1) * step]; if (j - r >= 0) sum -= from[i * across + (j - r) * step]; }
+      }
+      [from, to] = [to, from];
+    }
+    return from;
+  }
+
+  /* A soft shadow in the shape of the tank. At night it is the light that falls on the table. */
+  function shadow(plan, color, opacity, grow = .1, low = 0) {
+    const n = 192, b = plan.box, W = max(b.x1 - b.x0, b.z1 - b.z0) + 3.4, k = n / W, dark = new Float32Array(n * n), pixels = new Uint8Array(n * n * 4);
+    plan.cells.forEach(([i, j]) => {
+      const x0 = round(((i - .5) * C - plan.mid[0] - grow) * k + n / 2), z0 = round(((j - .5) * C - plan.mid[1] - grow) * k + n / 2), size = round((C + grow * 2) * k);
+      for (let z = z0; z < z0 + size; z++) dark.fill(1, z * n + x0, z * n + x0 + size);
+    });
+    const soft = blur(dark, n, max(1, round(.22 * k)));
+    for (let i = 0; i < n * n; i++) { pixels.fill(255, i * 4, i * 4 + 3); pixels[((n - 1 - floor(i / n)) * n + i % n) * 4 + 3] = soft[i] * 255; }
+    const map = new T.DataTexture(pixels, n, n); map.magFilter = map.minFilter = T.LinearFilter; map.needsUpdate = true;
+    const m = new T.Mesh(new T.PlaneGeometry(W, W), new T.MeshBasicMaterial({ map, color, transparent: true, opacity, depthWrite: false }));
+    m.rotation.x = -PI / 2; m.position.set(plan.mid[0] - .14, low + .004, plan.mid[1] - .16); m.renderOrder = -5;
+    return m;
+  }
   Object.assign(K, { Plan, walls, sheet, band, shadow, key });

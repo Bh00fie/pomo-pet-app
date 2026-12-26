@@ -18,7 +18,7 @@ describe('typography', () => {
     }
   });
 
-  it('names the four cuts that get loaded', () => {
+  it('names the three cuts that get loaded', () => {
     expect(Object.values(fonts)).toEqual([
       'Gabarito_500Medium',
       'Gabarito_700Bold',

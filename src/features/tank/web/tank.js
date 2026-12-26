@@ -164,7 +164,7 @@ export class Tank {
 
   /* ---------- who lives in it ---------- */
 
-  model(kind, age, ill) { const a = K.makePal(kind, age, ill, this.crowded ? .5 : .7); a.k = min(a.fit, (WATER - SAND - .06) / (a.high + a.low)); a.g.scale.setScalar(a.k); return a; }
+  model(kind, age, ill) { const a = K.makePal(kind, age, ill, this.crowded ? .5 : .7); a.k = min(a.fit, (WATER - SAND - .06) / (a.high + a.low)); a.g.scale.setScalar(a.k); if (a.layer !== 'floor') a.g.position.x = -a.mid * a.k; return a; }   // it turns round its middle, not round its head
 
   /* list: [{ id, kind, age, sick }]. fresh: the id that hatches now. merged: { id, from } when three became one. */
   stock(list, { fresh = null, merged = null, still = false } = {}) {
@@ -194,9 +194,9 @@ export class Tank {
     this.murky = list.some((a) => a.sick); if (first || still) this.murk = +this.murky;
     this.meet(); this.shine();
   }
-  /* Each kind lives at its own depth, so the whole tank is in use. */
+  /* Each kind lives at its own depth, so the whole tank is in use. The ones that bob up and down get a little more room below. */
   place(f) {
-    const a = f.body, up = f.up = a.high * a.k, low = f.low = a.low * a.k, fit = (y) => clamp(y, SAND + .05 + low, WATER - .06 - up); f.long = a.long; f.way = a.layer === 'floor' ? null : this.lane(a);
+    const a = f.body, up = f.up = a.high * a.k, low = f.low = a.low * a.k + (a.layer === 'drift' ? .08 : 0), fit = (y) => clamp(y, SAND + .05 + low, WATER - .06 - up); f.long = a.long; f.way = a.layer === 'floor' ? null : this.lane(a);
     f.y = a.layer === 'top' ? WATER + .1 - up : a.layer === 'floor' ? SAND + low : fit(SAND + (a.layer === 'low' ? .42 : a.layer === 'drift' ? .6 : .56 + .2 * luck(f.id)));
   }
   /* The biggest keeps its depth. A smaller one that meets it goes over or under, whichever has room. */
@@ -263,7 +263,7 @@ export class Tank {
       const T1 = this.way.total; f.lag += k * SPEED * dt * calm; if (f.lag > T1 / 2) f.lag -= T1; if (f.lag < -T1 / 2) f.lag += T1; if (k < 1) f.lag -= clamp(f.lag * .5, -.28, .4) * dt * calm * (1 - k);
       const d = f.at + t * SPEED - f.lag + .45 * sin(t * .31 + seed) * (1 - k), L = f.long * .42, s = d / T1 * f.way.total, o = f.way.at(s), p = f.way.at(s - L), n = f.way.at(s + L);
       /* Nose, middle and tail all sit on the route, and the body bends between them. */
-      const yaw = atan2(-(n[1] - p[1]), n[0] - p[0]), off = ((p[0] + n[0]) / 2 - o[0]) * sin(yaw) + ((p[1] + n[1]) / 2 - o[1]) * cos(yaw), half = hypot(n[0] - p[0], n[1] - p[1]) / 2, most = 1.2 / f.long, drift = a.layer === 'drift';
+      const yaw = atan2(-(n[1] - p[1]), n[0] - p[0]), off = ((p[0] + n[0]) / 2 - o[0]) * sin(yaw) + ((p[1] + n[1]) / 2 - o[1]) * cos(yaw), half = hypot(n[0] - p[0], n[1] - p[1]) / 2, most = .7 / f.long, drift = a.layer === 'drift';
       a.turn(drift ? 0 : clamp(off / max(.01, half * half), -most, most));
       f.g.position.set(o[0], f.y + (a.layer === 'top' ? 0 : sin(t * .8 + seed) * .04), o[1]); f.g.rotation.set(drift ? 0 : k * .35, yaw, 0, 'YXZ');
     }
