@@ -47,7 +47,7 @@ export function startTank(canvas, send) {
     const w = canvas.clientWidth, h = canvas.clientHeight, k = min(2, devicePixelRatio || 1);
     if (!tank || !w || !h) return;
     if (canvas.width !== round(w * k) || canvas.height !== round(h * k)) R.setSize(round(w * k), round(h * k), false);
-    if (hatching) { egg.draw(dt, w, h, want.motion ?? 1); return; }
+    if (hatching) { egg.draw(dt, w, h, want.motion ?? 1, want.room.top); return; }
     if (move) { const to = placeIn(want.room), k = 1 - Math.exp(-dt * 7); eye.drop += (to.drop - eye.drop) * k; eye.fit += (to.fit - eye.fit) * k; if (abs(to.drop - eye.drop) + abs(to.fit - eye.fit) < .001) { Object.assign(eye, to); move = 0; } }
     tank.step(dt, want.motion ?? 1); R.render(tank.scene, tank.camera(w, h));
   }

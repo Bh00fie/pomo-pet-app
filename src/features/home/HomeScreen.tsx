@@ -76,7 +76,7 @@ export function HomeScreen() {
       ? { id: egg.id, kind: egg.speciesId, age: egg.stage, open: false }
       : null;
   const want: TankWant = {
-    room: roomFor(tab === 'aquarium' ? 'aquarium' : 'timer', { width, height, top, bar: bottom }),
+    room: roomFor(hatching ? 'egg' : tab === 'aquarium' ? 'aquarium' : 'timer', { width, height, top, bar: bottom }),
     hatch,
     cells: tank.cells,
     decor: tank.decor,

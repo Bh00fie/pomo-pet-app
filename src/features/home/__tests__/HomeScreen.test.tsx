@@ -197,9 +197,10 @@ describe('the egg', () => {
     expect(mockTank.want.room.bottom).toBeLessThan(0.5); // above the panel
     await pass(25 * MINUTE);
     expect(screen.getByText('Session done!')).toBeTruthy();
-    expect(mockTank.want.room).toEqual(room);
+    expect(mockTank.want.room.bottom).toBe(1); // the egg has the whole screen under its words
     await warmEgg();
     await press('Put it in my tank');
+    expect(mockTank.want.room).toEqual(room);
     expect(screen.getByLabelText('25:00 left')).toBeTruthy();
   });
 

@@ -15,6 +15,11 @@ describe.each(Object.entries(PHONES))('the room for the tank on an %s', (_name, 
     expect((bottom - top) * phone.height).toBeGreaterThan(200);
   });
 
+  it('starts under the words over the egg', () => {
+    // 32 of space, a 48 high title, 4 between, and a 25 high line.
+    expect(roomFor('egg', phone).top * phone.height).toBeGreaterThan(phone.top + 109);
+  });
+
   it('ends above the panel of My aquarium', () => {
     const { top, bottom } = roomFor('aquarium', phone);
     expect(bottom).toBeLessThan(0.47);

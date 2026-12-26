@@ -17,10 +17,13 @@ interface Phone {
 /** The row with the day and night button, the ruler and the line under it. */
 const ABOVE_CLOCK = 48;
 const UNDER_CLOCK = 106;
+/** The words over the egg: a title, a line, and a little air. */
+const EGG_WORDS = 122;
 /** The buttons and the space round them. */
 const BUTTONS = 80;
 
-export function roomFor(tab: 'timer' | 'aquarium', { width, height, top, bar }: Phone): { top: number; bottom: number } {
-  if (tab === 'aquarium') return { top: (top + ABOVE_CLOCK) / height, bottom: PANEL_TOP - 0.01 };
+export function roomFor(place: 'timer' | 'aquarium' | 'egg', { width, height, top, bar }: Phone): { top: number; bottom: number } {
+  if (place === 'egg') return { top: (top + EGG_WORDS) / height, bottom: 1 };
+  if (place === 'aquarium') return { top: (top + ABOVE_CLOCK) / height, bottom: PANEL_TOP - 0.01 };
   return { top: (top + ABOVE_CLOCK + clockSize(width) + UNDER_CLOCK) / height, bottom: (height - bar - BUTTONS) / height };
 }

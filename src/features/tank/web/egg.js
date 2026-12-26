@@ -6,7 +6,7 @@ import { K } from './kit.js';
 const { sin, cos, PI, min, max, abs, exp } = Math, { lerp, clamp, ease } = K;
 const SAND = ['#74508C', '#E9573F', '#F2AE2E', '#2E9C92'];
 
-const BLUE = new T.Color('#bfe9ff'), PLUM = new T.Color('#7a5fc0');
+const V = new T.Vector3(), BLUE = new T.Color('#bfe9ff'), PLUM = new T.Color('#7a5fc0');
 const profile = (a) => [sin(a) * (.64 + .075 * cos(a) * -1.4), cos(a) * .86 + .04];   // round at the bottom, slimmer at the top
 const edge = (p) => 1.2 + .13 * (abs(((p / (PI * 2) * 9) % 1) - .5) * 4 - 1) + .06 * sin(p * 3 + 1);   // the zigzag where it breaks
 
@@ -54,8 +54,8 @@ export function startEgg(R, say) {
   function crackOpen() { if (open >= 0) return; open = t; heat = 1; say({ type: 'hatched' }); }
   /* A single tap warms it a little too, so nobody has to be able to hold. */
   function hold(on) { if (on && !held && open < 0) heat = min(1, heat + NUDGE); held = on; }
-  /* move is 1, or less for people who asked for less motion */
-  function draw(dt, w, h, move) {
+  /* move is 1, or less for people who asked for less motion. top: where the words end, from 0 to 1. */
+  function draw(dt, w, h, move, top) {
     if (!pal) return; t += dt; night = lerp(night, wantNight, dt ? 1 - exp(-dt * 3) : 1);
     soft.intensity = lerp(1.9, 1.35, night); soft.color.set('#ffffff').lerp(BLUE, night); soft.groundColor.set('#f0c9b4').lerp(PLUM, night); sun.intensity = lerp(2.3, 1.5, night);
     if (open < 0) { heat = heat >= 1 ? 1 : clamp(heat + dt * (held ? WARM : -COOL)); const s = Math.floor(heat * 5); if (s > step) say({ type: 'warm', step: s }); step = s; if (heat >= 1) crackOpen(); }
@@ -66,7 +66,9 @@ export function startEgg(R, say) {
     const long = pal.long / pal.fit, s = 1.3 / long; pal.g.visible = z > .12; egg.visible = z < 1.15; pal.step(t * 5.4, t); pal.g.scale.setScalar(max(.001, s * ease((z - .1) / .7) * (1 + .12 * exp(-max(0, z - .8) * 5) * sin((z - .8) * 14) * move))); const ang = -.55 + (1 - rise) * -4.4 * (move < 1 ? 0 : 1) + sin(t * .5) * .35 * out2 * move; pal.g.rotation.y = ang; pal.g.position.set(-pal.mid * s * cos(ang) * rise, lerp(-.3, .12 + (pal.low - pal.high) * s / 2, rise) + .05 * sin(t * 1.6) * move, pal.mid * s * sin(ang) * rise);
     glow.material.opacity = z < 0 ? warm * .8 : clamp(z / .12) * lerp(1, .25 + night * .25, ease(z / 1.6)); glow.scale.setScalar(z < 0 ? 1.4 + warm * 1.9 + beat * .1 * warm : lerp(1.2, 4, ease(z / .5)));
     for (let i = 0; i < 46; i++) { const a = i * 2.4, v = .8 + (i * .618 % 1) * 1.1, up = 1.7 + (i * .7549 % 1) * 1.6, r = z < .05 || z > 2.2 || move < 1 ? 0 : (1 - ease((z - 1.2) / 1)) * (.7 + (i % 3) * .4); M.makeScale(r, r, r).setPosition(cos(a) * v * z * .8, .2 + up * z - 2 * z * z, sin(a) * v * z * .5 + .3); bits.setMatrixAt(i, M); } bits.instanceMatrix.needsUpdate = true;
-    cam.aspect = w / h; const d = max(9.8, 13.1 * .42 / cam.aspect + .6); cam.position.set(0, 1.5, d); cam.lookAt(0, -.38, 0); cam.updateProjectionMatrix(); R.render(S, cam);
+    cam.aspect = w / h; const d = max(9.8, 13.1 * .42 / cam.aspect + .6); cam.position.set(0, 1.5, d); cam.lookAt(0, -.38, 0); cam.clearViewOffset(); cam.updateMatrixWorld();
+    const tip = (1 - V.set(0, .84, 0).project(cam).y) / 2, down = max(0, top - tip); if (down) cam.setViewOffset(w, h, 0, -down * h, w, h);   // on a short screen the egg would cover the words
+    R.render(S, cam);
   }
   return { lay, hold, crackOpen, draw, night(v) { wantNight = +v; }, get heat() { return heat; }, get open() { return open >= 0; } };
 }
