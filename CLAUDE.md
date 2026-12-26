@@ -35,6 +35,13 @@ of memory. `HomeScreen` holds no timing rules and no game rules.
 - The bar: `navigation/SandBar.tsx`. The clock is the only timer on the screen, there is none in the
   tank. You look at the tank from outside and turn it 360 degrees.
 
+**To open the app on the iPhone without a computer:** `npm run expo-go -- <https address> <folder>` packs
+it as plain JavaScript with a manifest. Expo Go opens that from any https host with `exps://`, and
+without an Expo account, as long as the host sends `expo-protocol-version: 0` with `manifest.json`.
+Since 2026-12-26 it is on the preview of pull request 14 in the `mainportfolio` repo
+(`public/pomo-go/`). Pack it again and push there after a change. The user has not confirmed yet that
+it opens. The browser copy is at abhinandanthour.com/pomo, behind the `/welcome` password.
+
 CI (`.github/workflows/ci.yml`) runs `npm ci`, type-check and tests on pull requests and on pushes
 to `main`. `expo-doctor` depends on Expo's servers, so run it by hand.
 

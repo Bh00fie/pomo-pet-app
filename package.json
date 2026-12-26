@@ -12,6 +12,7 @@
     "typecheck": "tsc --noEmit",
     "doctor": "npx expo-doctor",
     "tank": "node scripts/build-tank.mjs",
+    "expo-go": "node scripts/expo-go.mjs",
     "pictures": "node scripts/draw-animals.mjs && node scripts/draw-parts.mjs"
   },
   "dependencies": {
