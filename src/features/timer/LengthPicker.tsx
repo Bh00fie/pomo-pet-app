@@ -1,6 +1,6 @@
 import * as Haptics from 'expo-haptics';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Platform, ScrollView, View, type AccessibilityActionEvent, type NativeScrollEvent, type NativeSyntheticEvent, type ViewStyle } from 'react-native';
+import { Platform, ScrollView, View, type AccessibilityActionEvent, type NativeScrollEvent, type NativeSyntheticEvent, type ScrollViewInstance, type ViewStyle } from 'react-native';
 
 import { useReduceMotion } from '@/anim';
 import { REWARDS, TIMER } from '@/config';
@@ -29,7 +29,7 @@ export function LengthPicker({ minutes, onChange, hint }: { minutes: number; onC
   const haptics = useAppStore((s) => s.settings.hapticsEnabled);
   const [width, setWidth] = useState(0);
 
-  const ruler = useRef<ScrollView>(null);
+  const ruler = useRef<ScrollViewInstance>(null);
   /** The value the ruler stands on, or is on its way to. */
   const shown = useRef(minutes);
   const placed = useRef(false);

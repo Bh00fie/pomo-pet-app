@@ -27,7 +27,7 @@ const ANY = ['*'];
  * then loads, says `ready`, and gets the whole state in one message.
  */
 export const TankView = memo(function TankView({ want, onMessage }: TankViewProps) {
-  const ref = useRef<WebView>(null);
+  const ref = useRef<WebView<object>>(null);
   const [ready, setReady] = useState(0);
   const [life, setLife] = useState(0);
   const json = JSON.stringify(want);
@@ -54,7 +54,7 @@ export const TankView = memo(function TankView({ want, onMessage }: TankViewProp
   );
 
   return (
-    <WebView
+    <WebView<object>
       key={life}
       ref={ref}
       testID="tank"

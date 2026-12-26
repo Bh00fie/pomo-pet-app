@@ -1,5 +1,5 @@
 import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
-import { AppState, StyleSheet } from 'react-native';
+import { AppState, StyleSheet, type ImageStyle, type TextStyle, type ViewStyle } from 'react-native';
 
 import { useAppStore } from '@/store';
 import { palettes, type Palette } from './colors';
@@ -42,13 +42,15 @@ export function useTheme(): Theme {
   return useContext(ThemeContext);
 }
 
+type NamedStyles<T> = { [K in keyof T]: ViewStyle | TextStyle | ImageStyle };
+
 /** Styles that need colours. Each palette's sheet is made once and kept. */
-export function makeStyles<T extends StyleSheet.NamedStyles<T>>(build: (colors: Palette) => T & StyleSheet.NamedStyles<T>): () => T {
+export function makeStyles<T extends NamedStyles<T>>(build: (colors: Palette) => T & NamedStyles<T>): () => T {
   const sheets = new Map<Palette, T>();
   return function useStyles() {
     const { colors } = useTheme();
     let sheet = sheets.get(colors);
-    if (!sheet) sheets.set(colors, (sheet = StyleSheet.create(build(colors))));
+    if (!sheet) sheets.set(colors, (sheet = StyleSheet.create(build(colors) as never) as T));
     return sheet;
   };
 }
