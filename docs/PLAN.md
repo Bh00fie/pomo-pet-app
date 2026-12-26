@@ -656,7 +656,8 @@ those two steps no longer carry a "you cannot really do this today" caveat. Use 
 7 and **nowhere else**: steps 2, 3 and 4 are testing the real earn/penalty loop, and granting
 yourself fish through them would only prove the debug button works.
 
-1. **It opens at all** (M0). All five tabs load: Focus, Aquarium, Stats, Shop, Settings. The
+1. **It opens at all** (M0). All five tabs load: Focus, Aquarium, Stats, Shop, Settings, each with
+   its own icon, coral when selected (added December 2026, drawn in Skia, never seen on a phone). The
    first-launch onboarding appears, scrolls cleanly on your device, and does **not** come back on
    the next launch.
 2. **A session runs and the notification fires** (M1). Start a focus session, lock the phone, wait

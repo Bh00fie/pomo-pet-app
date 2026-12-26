@@ -1,5 +1,6 @@
 import { Tabs } from 'expo-router';
 
+import { TabIcon, TABS } from '@/features/navigation';
 import { colors } from '@/theme';
 
 export default function TabsLayout() {
@@ -12,11 +13,16 @@ export default function TabsLayout() {
         tabBarStyle: { backgroundColor: colors.abyss, borderTopColor: colors.outline },
       }}
     >
-      <Tabs.Screen name="index" options={{ title: 'Focus' }} />
-      <Tabs.Screen name="aquarium" options={{ title: 'Aquarium' }} />
-      <Tabs.Screen name="stats" options={{ title: 'Stats' }} />
-      <Tabs.Screen name="shop" options={{ title: 'Shop' }} />
-      <Tabs.Screen name="settings" options={{ title: 'Settings' }} />
+      {TABS.map(({ name, title, icon }) => (
+        <Tabs.Screen
+          key={name}
+          name={name}
+          options={{
+            title,
+            tabBarIcon: ({ color, size }) => <TabIcon icon={icon} color={color} size={size} />,
+          }}
+        />
+      ))}
     </Tabs>
   );
 }

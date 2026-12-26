@@ -86,7 +86,7 @@ The rules of the game are plain TypeScript functions with no React, React Native
 | | |
 | --- | --- |
 | Built | Timer, aquarium, merging, sick fish, streaks, stats, shop, settings and first-launch guide |
-| Tested | 383 automated tests in 23 files, and a clean type check |
+| Tested | 401 automated tests in 25 files and a type check, run by GitHub on every change |
 | Not done | The [ten-step check on a real iPhone](docs/PLAN.md#consolidated-on-device-checklist--everything-to-test-on-your-phone-all-six-milestones) |
 | After that | Decide whether to join the Apple Developer Program, then add real payments and release |
 
@@ -124,7 +124,7 @@ The tests run in New York time, because the streak and stats tests cover the day
 ```
 app/             Routes only. Each file points to a screen in src/
 src/config/      Every number you might tune: lengths, limits, prices
-src/features/    One folder each: timer, pet, aquarium, streak, stats, shop, settings, onboarding
+src/features/    One folder each: timer, pet, aquarium, streak, stats, shop, settings, onboarding, navigation
 src/store/       Saved state, its version number and its upgrades
 src/anim/        The tank's clock, motion settings and shared effects
 src/ui/          Screen, Text, Button and Card
