@@ -335,7 +335,15 @@ milestone**, and it carries the $99 decision gate.
   Note `useTimer()` itself *is* mounted twice (root bridge + `FocusScreen`), so there are two
   `AppState` listeners; that is safe only because `noteBackgrounded`/`resolveForeground` are
   idempotent per excursion. Keep them that way.
-- **Tests exist and must stay green**: `npm test` (jest-expo preset), 362 tests across 19 suites.
+- **The tab icons are data in `src/features/navigation/tabs.ts`** (added 2026-12-26; until then the
+  five tabs shipped with React Navigation's placeholder triangle). Path strings on a 24x24 grid,
+  drawn by `TabIcon.tsx` in Skia, no new package. The two fish come from `buildFishGeometry`, so
+  they stay in step with the tank. `tabs.test.ts` reads `app/(tabs)`, so a new route file without an
+  icon fails the suite. **Not yet seen on a phone.**
+- **CI runs on GitHub** (`.github/workflows/ci.yml`): `npm ci`, type-check and tests, on every pull
+  request and on every push to `main`. `expo-doctor` is left out because it depends on Expo's
+  servers; run it by hand.
+- **Tests exist and must stay green**: `npm test` (jest-expo preset), 401 tests across 25 suites.
   Note `@testing-library/react-native` v14 has an *async* API — `render`, `renderHook` and
   `fireEvent` must all be awaited. **One exception, learned at M6a:** `fireEvent.press` returns
   whatever the handler returns, so awaiting it on an `async` `onPress` blocks until the *whole*
