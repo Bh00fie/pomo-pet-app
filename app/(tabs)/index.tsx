@@ -1,1 +1,1 @@
-export { FocusScreen as default } from '@/features/timer/FocusScreen';
+export { TankScreen as default } from '@/features/tank';

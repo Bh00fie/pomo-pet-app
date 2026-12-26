@@ -1,17 +1,18 @@
 import { Canvas } from '@shopify/react-native-skia';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Alert, Pressable, ScrollView, StyleSheet, View, type LayoutChangeEvent } from 'react-native';
+import { Alert, Pressable, StyleSheet, View, type LayoutChangeEvent } from 'react-native';
 import Animated, { useAnimatedStyle, useSharedValue, withSequence, withSpring } from 'react-native-reanimated';
 
 import { durations, ParticleBurst, springs, useReduceMotion } from '@/anim';
 import { SHOP } from '@/config';
-import { getSpecies, SPECIES_ORDER, STARTER_SPECIES_ID, type SpeciesId } from '@/features/pet';
+import { getSpecies, SPECIES_ORDER, type SpeciesId } from '@/features/pet';
+import { FULL_LENGTH } from '@/features/pet/sizes';
+import { AnimalPicture } from '@/features/tank/AnimalPicture';
 import { useAppStore } from '@/store';
-import { colors, radius, spacing } from '@/theme';
-import { Button, Card, Screen, Text } from '@/ui';
+import { makeStyles, radius, spacing, useTheme } from '@/theme';
+import { Button, Screen, Text } from '@/ui';
 import type { PurchaseResult } from './EntitlementProvider';
 import { mockEntitlementProvider } from './MockEntitlementProvider';
-import { SpeciesSwatch } from './SpeciesSwatch';
 
 type PurchaseState = { status: 'idle' } | { status: 'pending' } | { status: 'error'; message: string };
 
@@ -36,23 +37,24 @@ function priceLabel(speciesId: SpeciesId): string | null {
 function purchaseErrorMessage(error: string | undefined): string {
   switch (error) {
     case 'already-owned':
-      return 'You already own this species.';
+      return 'You already have this one.';
     case 'network':
-      return 'Network error — check your connection and try again.';
+      return 'No connection. Try again in a moment.';
     case 'cancelled':
-      return 'Purchase cancelled.';
+      return 'Cancelled.';
     default:
-      return 'The purchase failed. Try again.';
+      return 'That did not work. Try again.';
   }
 }
 
 /**
- * M6a — the shop, against `MockEntitlementProvider` (docs/PLAN.md). Lists every species: the
- * starter as always-owned, unlocked species with a "Set active" toggle (which species new fry
- * hatch as — see `reward.ts`/`awardSessionCompletion`), and locked species with a price and a Buy
- * action that shows a real loading state before resolving to success or a real failure.
+ * The shop, against `MockEntitlementProvider` (docs/PLAN.md M6a): a working demo in which no real
+ * money moves. Every species has a tile, smallest first and drawn at its real size next to the
+ * others. Tapping one you own makes it the one that hatches next.
  */
 export function ShopScreen() {
+  const styles = useStyles();
+  const { colors } = useTheme();
   const entitlements = useAppStore((s) => s.entitlements);
   const activeSpeciesId = useAppStore((s) => s.settings.activeSpeciesId);
   const unlockSpecies = useAppStore((s) => s.unlockSpecies);
@@ -182,74 +184,56 @@ export function ShopScreen() {
   }, [syncUnlockedSpeciesIds]);
 
   return (
-    <Screen>
-      {/*
-        Scrollable for the same reason Settings and onboarding are: `Screen` is a fixed `flex: 1`
-        View, so anything past the viewport is clipped with nothing to scroll. The species pass
-        that added Reef Shark and Clownfish took this list from three rows to five (~77pt each),
-        which is the growth CLAUDE.md's Settings finding named ShopScreen as the next candidate
-        for. Measured rather than guessed: header + 5 rows + Restore ≈ 621pt against ≈ 761pt of
-        usable height on a 6.1" device — it still fits there — but ≈ 627pt against ≈ 618pt on an
-        SE, where "Restore purchases" is the button that goes off-screen. A sixth species overflows
-        everywhere. Inert while the content fits, so this costs nothing today.
-      */}
-      <ScrollView
-        style={styles.body}
-        contentContainerStyle={styles.bodyContent}
-        showsVerticalScrollIndicator={false}
-      >
-        <Text variant="title">Shop</Text>
-        <Text color="textMuted" style={styles.subtitle}>
-          Unlock species permanently. Tap an unlocked species to make it the one new fry hatch as.
-        </Text>
+    <Screen title="Shop">
+      <Text>Tap an animal you own and it hatches after your next session. Real money is not used yet.</Text>
 
-        {/* The burst overlay below is `absoluteFill` *inside* this View and `rowLayoutsRef` records
-            each row's offset relative to it, so both stay in the same coordinate space the
-            ScrollView scrolls as a unit — the celebration tracks its row rather than the screen. */}
-        <View style={styles.list}>
-          {SPECIES_ORDER.map((speciesId) => (
-            <ShopRow
-              key={speciesId}
-              speciesId={speciesId}
-              owned={entitlements.unlockedSpeciesIds.includes(speciesId)}
-              isActive={activeSpeciesId === speciesId}
-              purchaseState={purchaseStates[speciesId] ?? { status: 'idle' }}
-              reduced={reduced}
-              onLayout={(event) => handleRowLayout(speciesId, event)}
-              onBuy={() => handleBuy(speciesId)}
-              onSetActive={() => setActiveSpecies(speciesId)}
-            />
-          ))}
+      {/* The burst below fills this View, and `rowLayoutsRef` holds each tile's place inside it, so
+          the two always line up, also while scrolling. */}
+      <View style={styles.list}>
+        {SPECIES_ORDER.map((speciesId) => (
+          <ShopTile
+            key={speciesId}
+            speciesId={speciesId}
+            owned={entitlements.unlockedSpeciesIds.includes(speciesId)}
+            isActive={activeSpeciesId === speciesId}
+            purchaseState={purchaseStates[speciesId] ?? { status: 'idle' }}
+            reduced={reduced}
+            onLayout={(event) => handleRowLayout(speciesId, event)}
+            onBuy={() => handleBuy(speciesId)}
+            onSetActive={() => setActiveSpecies(speciesId)}
+          />
+        ))}
 
-          {celebration && (
-            <View pointerEvents="none" style={StyleSheet.absoluteFill}>
-              <Canvas style={StyleSheet.absoluteFill}>
-                <ParticleBurst
-                  cx={celebration.x}
-                  cy={celebration.y}
-                  trigger={celebration.trigger}
-                  color={colors.sun}
-                  count={16}
-                  radius={64}
-                />
-              </Canvas>
-            </View>
-          )}
-        </View>
+        {celebration && (
+          <View pointerEvents="none" style={StyleSheet.absoluteFill}>
+            <Canvas style={StyleSheet.absoluteFill}>
+              <ParticleBurst
+                cx={celebration.x}
+                cy={celebration.y}
+                trigger={celebration.trigger}
+                color={colors.ink}
+                count={16}
+                radius={72}
+              />
+            </Canvas>
+          </View>
+        )}
+      </View>
 
-        <Button
-          label={restoring ? 'Restoring…' : 'Restore purchases'}
-          variant="ghost"
-          disabled={restoring}
-          onPress={handleRestore}
-          style={styles.restoreButton}
-        />
-      </ScrollView>
+      <Button
+        label={restoring ? 'Restoring…' : 'Restore purchases'}
+        variant="quiet"
+        disabled={restoring}
+        onPress={handleRestore}
+      />
     </Screen>
   );
 }
 
-function ShopRow({
+/** Bigger animals get a bigger picture, but the smallest still has to be easy to see. */
+const pictureSize = (speciesId: SpeciesId) => 46 + 66 * ((FULL_LENGTH[speciesId] ?? 0.5) / 1.25);
+
+function ShopTile({
   speciesId,
   owned,
   isActive,
@@ -268,8 +252,8 @@ function ShopRow({
   onBuy: () => void;
   onSetActive: () => void;
 }) {
+  const styles = useStyles();
   const species = getSpecies(speciesId);
-  const isStarter = speciesId === STARTER_SPECIES_ID;
   const pending = purchaseState.status === 'pending';
   const price = priceLabel(speciesId);
 
@@ -285,70 +269,65 @@ function ShopRow({
   }, [owned, reduced, popScale]);
   const popStyle = useAnimatedStyle(() => ({ transform: [{ scale: popScale.value }] }));
 
+  const picture = (
+    <View style={styles.water}>
+      <AnimalPicture speciesId={speciesId} size={pictureSize(speciesId)} />
+    </View>
+  );
+
   return (
-    <View onLayout={onLayout}>
-      <Animated.View style={popStyle}>
-        <Card style={styles.row}>
-          <SpeciesSwatch speciesId={speciesId} locked={!owned} />
-
-          <View style={styles.rowInfo}>
-            <Text variant="label">{species.name}</Text>
-            <Text variant="caption" color="textMuted">
-              {isStarter
-                ? 'Starter species · always owned'
-                : owned
-                  ? 'Unlocked'
-                  : (price ?? 'Not available yet')}
+    <View onLayout={onLayout} style={styles.cell}>
+      <Animated.View style={[styles.pop, popStyle]}>
+        {owned ? (
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={`${species.name}, ${isActive ? 'hatches next' : 'yours'}`}
+            accessibilityState={{ selected: isActive }}
+            onPress={onSetActive}
+            style={[styles.tile, isActive && styles.active]}
+          >
+            {picture}
+            <Text variant="label" style={isActive && styles.onSun}>{species.name}</Text>
+            <Text variant="small" color="inkSoft" style={[styles.note, isActive && styles.onSun]}>
+              {species.note}
             </Text>
-            {/* Suppressed once the species is owned: a row reading "Unlocked" must never also be
-                showing "The purchase failed." Reachable whenever a later attempt succeeds while
-                an earlier one's error is still on screen — two taps racing, or a restore landing
-                between them. */}
-            {!owned && purchaseState.status === 'error' && (
-              <Text variant="caption" color="danger">
-                {purchaseState.message}
-              </Text>
-            )}
-          </View>
-
-          {owned ? (
-            <Pressable
-              accessibilityRole="button"
-              accessibilityState={{ selected: isActive }}
-              onPress={onSetActive}
-              style={styles.activeToggle}
-            >
-              <Text variant="caption" color={isActive ? 'sun' : 'textMuted'}>
-                {isActive ? 'Hatching next' : 'Set active'}
-              </Text>
-            </Pressable>
-          ) : (
+            <View style={styles.yours}>
+              <Text variant="label" style={isActive && styles.onSun}>{isActive ? 'Hatches next' : 'Yours'}</Text>
+            </View>
+          </Pressable>
+        ) : (
+          <View style={styles.tile}>
+            {picture}
+            <Text variant="label">{species.name}</Text>
+            {/* An error is only ever shown while the species is not owned, so a tile can never say
+                it is yours and that buying it failed. */}
+            <Text variant="small" color={purchaseState.status === 'error' ? 'danger' : 'inkSoft'} style={styles.note}>
+              {purchaseState.status === 'error' ? purchaseState.message : species.note}
+            </Text>
             <Button
+              small
               label={pending ? 'Buying…' : price ? `Buy ${price}` : 'Unavailable'}
+              accessibilityLabel={pending ? `Buying ${species.name}` : price ? `Buy ${species.name}, ${price}` : `${species.name} is unavailable`}
               disabled={pending || price === null}
               onPress={onBuy}
             />
-          )}
-        </Card>
+          </View>
+        )}
       </Animated.View>
     </View>
   );
 }
 
-const styles = StyleSheet.create({
-  body: { flex: 1 },
-  /** Bottom padding so "Restore purchases" clears the tab bar rather than sitting under it —
-   *  same treatment as `SettingsScreen`'s scroll container. */
-  bodyContent: { paddingBottom: spacing.xxl },
-  subtitle: { marginTop: spacing.xs },
-  list: { marginTop: spacing.lg, gap: spacing.sm },
-  row: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
-  rowInfo: { flex: 1, gap: 2 },
-  activeToggle: {
-    paddingHorizontal: spacing.md,
-    paddingVertical: spacing.sm,
-    borderRadius: radius.pill,
-    backgroundColor: colors.surfaceRaised,
-  },
-  restoreButton: { marginTop: spacing.lg },
-});
+const useStyles = makeStyles((colors) => ({
+  list: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.md },
+  /** Two to a row, with an odd one at the end filling its row. */
+  cell: { flexGrow: 1, flexBasis: '45%' },
+  pop: { flex: 1 },
+  tile: { flex: 1, padding: spacing.sm, paddingBottom: spacing.md, gap: 2, alignItems: 'center', borderRadius: radius.lg, backgroundColor: colors.panel },
+  active: { backgroundColor: colors.sun },
+  /** The yellow is the same by day and by night, so its text is too. */
+  onSun: { color: '#2B182B' },
+  water: { alignSelf: 'stretch', height: 124, marginBottom: spacing.sm, borderRadius: radius.md, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.seaSoft },
+  note: { textAlign: 'center', minHeight: 38, marginBottom: spacing.xs },
+  yours: { minHeight: 44, justifyContent: 'center' },
+}));

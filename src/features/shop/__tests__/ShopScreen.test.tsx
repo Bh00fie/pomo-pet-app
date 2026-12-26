@@ -20,8 +20,7 @@ import React from 'react';
 /**
  * Skia ships ESM that `jest-expo`'s `transformIgnorePatterns` does not transform, and its own
  * `jestSetup.js` wants a real CanvasKit wasm build loaded into `global`. Neither is worth pulling
- * in here: everything this screen draws with Skia — the per-species `SpeciesSwatch` preview and
- * the unlock `ParticleBurst` — is decoration over the purchase logic under test, and not one
+ * in here: the one thing this screen draws with Skia is the burst after a purchase, and not one
  * assertion below reads a pixel. Stubbed to inert host components so the tree still mounts.
  */
 jest.mock('@shopify/react-native-skia', () => {
@@ -54,7 +53,8 @@ import type { PurchaseFailureReason, PurchaseResult } from '../EntitlementProvid
 import { mockEntitlementProvider } from '../MockEntitlementProvider';
 import { ShopScreen } from '../ShopScreen';
 
-const KOI_PRICE = `Buy $${SHOP.speciesPriceUsd[GOLDEN_KOI_SPECIES_ID].toFixed(2)}`;
+/** Several animals cost the same, so a tile is found by what VoiceOver says and not by its price. */
+const BUY_KOI = 'Buy Golden Koi, $1.99';
 
 /** A purchase whose resolution the test controls, so the pending window — the whole point of the
  *  write split — is a real, inspectable state rather than something to race. */
@@ -113,7 +113,7 @@ describe('ShopScreen — the purchase write split (docs/PLAN.md M6a)', () => {
     const purchase = deferredPurchase();
     await render(<ShopScreen />);
 
-    await press(screen.getByText(KOI_PRICE));
+    await press(screen.getByLabelText(BUY_KOI));
     // Mid-flight: the provider has been asked, and nothing is owned yet. This is the window.
     expect(purchase.spy).toHaveBeenCalledWith(GOLDEN_KOI_SPECIES_ID);
     expect(unlocked()).not.toContain(GOLDEN_KOI_SPECIES_ID);
@@ -130,7 +130,7 @@ describe('ShopScreen — the purchase write split (docs/PLAN.md M6a)', () => {
     const purchase = deferredPurchase();
     const view = await render(<ShopScreen />);
 
-    await press(screen.getByText(KOI_PRICE));
+    await press(screen.getByLabelText(BUY_KOI));
     await act(async () => {
       view.unmount();
     });
@@ -145,7 +145,7 @@ describe('ShopScreen — the purchase write split (docs/PLAN.md M6a)', () => {
     // them. Against the mock a double purchase is invisible; at M6b it is a double charge.
     const purchase = deferredPurchase();
     await render(<ShopScreen />);
-    const buyButton = screen.getByText(KOI_PRICE);
+    const buyButton = screen.getByLabelText(BUY_KOI);
 
     await act(async () => {
       fireEvent.press(buyButton);
@@ -165,11 +165,11 @@ describe('ShopScreen — the purchase write split (docs/PLAN.md M6a)', () => {
     const first = deferredPurchase();
     await render(<ShopScreen />);
 
-    await press(screen.getByText(KOI_PRICE));
+    await press(screen.getByLabelText(BUY_KOI));
     await first.resolveFailed('network');
-    expect(screen.getByText('Network error — check your connection and try again.')).toBeTruthy();
+    expect(screen.getByText('No connection. Try again in a moment.')).toBeTruthy();
 
-    await press(screen.getByText(KOI_PRICE));
+    await press(screen.getByLabelText(BUY_KOI));
     expect(first.spy).toHaveBeenCalledTimes(2);
 
     await first.resolveOk();
@@ -180,11 +180,11 @@ describe('ShopScreen — the purchase write split (docs/PLAN.md M6a)', () => {
     const purchase = deferredPurchase();
     await render(<ShopScreen />);
 
-    await press(screen.getByText(KOI_PRICE));
+    await press(screen.getByLabelText(BUY_KOI));
     await purchase.resolveFailed('cancelled');
 
     expect(unlocked()).not.toContain(GOLDEN_KOI_SPECIES_ID);
-    expect(screen.getByText('Purchase cancelled.')).toBeTruthy();
+    expect(screen.getByText('Cancelled.')).toBeTruthy();
     expect(screen.queryByText('Buying…')).toBeNull(); // terminal, not stuck
   });
 
@@ -195,11 +195,11 @@ describe('ShopScreen — the purchase write split (docs/PLAN.md M6a)', () => {
     const purchase = deferredPurchase();
     await render(<ShopScreen />);
 
-    await press(screen.getByText(KOI_PRICE));
+    await press(screen.getByLabelText(BUY_KOI));
     await purchase.reject();
 
     expect(unlocked()).not.toContain(GOLDEN_KOI_SPECIES_ID);
-    expect(screen.getByText('The purchase failed. Try again.')).toBeTruthy();
+    expect(screen.getByText('That did not work. Try again.')).toBeTruthy();
     expect(screen.queryByText('Buying…')).toBeNull();
   });
 
@@ -207,19 +207,19 @@ describe('ShopScreen — the purchase write split (docs/PLAN.md M6a)', () => {
     const purchase = deferredPurchase();
     await render(<ShopScreen />);
 
-    await press(screen.getByText(KOI_PRICE));
+    await press(screen.getByLabelText(BUY_KOI));
     await purchase.resolveFailed('network');
-    expect(screen.getByText('Network error — check your connection and try again.')).toBeTruthy();
+    expect(screen.getByText('No connection. Try again in a moment.')).toBeTruthy();
 
     // The species becomes owned by some other path while the error is still on screen — a restore
-    // landing, or (at M6b) a webhook-driven refresh. The row must not read "Unlocked" and
-    // "Network error" at the same time.
+    // landing, or (at M6b) a webhook-driven refresh. The tile must not say it is yours and show
+    // the error at the same time.
     await act(async () => {
       useAppStore.getState().unlockSpecies(GOLDEN_KOI_SPECIES_ID);
     });
 
-    expect(screen.queryByText('Network error — check your connection and try again.')).toBeNull();
-    expect(screen.getByText('Unlocked')).toBeTruthy();
+    expect(screen.queryByText('No connection. Try again in a moment.')).toBeNull();
+    expect(screen.getByLabelText('Golden Koi, yours')).toBeTruthy();
   });
 });
 
@@ -257,17 +257,23 @@ describe('ShopScreen — restore and active species (docs/PLAN.md M6a)', () => {
     expect([...unlocked()].sort()).toEqual(before);
   });
 
-  it('only offers "Set active" for owned species, and switching it changes what new fry hatch as', async () => {
+  it('lets you tap an animal you own to hatch it next, and only those', async () => {
     useAppStore.getState().unlockSpecies(GOLDEN_KOI_SPECIES_ID);
     await render(<ShopScreen />);
 
-    // Starter is owned and active; Golden Koi is owned and not; Indigo Betta is locked and so
-    // offers a Buy button rather than a toggle at all.
-    expect(screen.getByText('Hatching next')).toBeTruthy();
-    expect(screen.getAllByText('Set active')).toHaveLength(1);
-    expect(screen.getByText(`Buy $${SHOP.speciesPriceUsd[INDIGO_BETTA_SPECIES_ID].toFixed(2)}`)).toBeTruthy();
+    expect(screen.getByLabelText('Coral Tetra, hatches next')).toBeTruthy();
+    expect(screen.getByLabelText('Buy Indigo Betta, $2.99')).toBeTruthy();
+    expect(screen.queryByLabelText('Indigo Betta, yours')).toBeNull();
 
-    await press(screen.getByText('Set active'));
+    await press(screen.getByLabelText('Golden Koi, yours'));
     expect(useAppStore.getState().settings.activeSpeciesId).toBe(GOLDEN_KOI_SPECIES_ID);
+    expect(screen.getByLabelText('Golden Koi, hatches next')).toBeTruthy();
+    expect(screen.getByLabelText('Coral Tetra, yours')).toBeTruthy();
+  });
+
+  it('has a tile for every species, and a way to get each one', async () => {
+    await render(<ShopScreen />);
+    expect(screen.getAllByLabelText(/^Buy /)).toHaveLength(14);
+    expect(screen.queryByText('Unavailable')).toBeNull();
   });
 });

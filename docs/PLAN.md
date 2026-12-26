@@ -1,5 +1,13 @@
 # Step-by-Step Plan to Ship the MVP
 
+> **Note, 2026-12-26: the app was redesigned.** The home screen is now one screen with a 3D tank, and
+> the Focus and Aquarium tabs are one tab, "Tank". The 2D Skia tank is gone. The milestone notes below
+> are kept as history. Where they describe screens, tabs, the tank, the merge animation, the colours
+> or the typeface, they no longer apply. This covers the tank parts of M2, M3 and M4, the screen parts
+> of M1, M5 and M6a, the 3D deferral note under M1, the 2D species pass, and the testing numbers.
+> The timer, penalty, reward, merge and purchase rules still hold. The checklist below has been
+> updated. The last commit with the 2D version is `1669127`. See `CLAUDE.md`.
+
 Status legend: [ ] not started · [~] in progress · [x] done
 
 Reordered from the original account-first sequence: everything through M6a is built and fully
@@ -645,76 +653,45 @@ in `useAppStore.ts`. It is an M6b/M7 task, not an optional one.
 
 ### Consolidated on-device checklist — everything to test on your phone, all six milestones
 
-This replaces the six per-milestone gates scattered above; they all still stand, but this is the
-list to actually work through, in order, in one sitting. Start with `npx expo start` and scan the
-QR with **App Store Expo Go**.
+Updated 2026-12-26 for the new screens. Work through it in order. Start with `npx expo start` and
+scan the QR with **App Store Expo Go**. Nothing here has run on an iPhone yet.
 
-**This list is now completable in one sitting.** At the M6a review it was not: steps 5 and 7
-needed ~6 hours of real focus time, because merge and a bought species are gated behind real
-pacing. The debug panel in Settings (see the section above) closes exactly that gap — it is why
-those two steps no longer carry a "you cannot really do this today" caveat. Use it for steps 5 and
-7 and **nowhere else**: steps 2, 3 and 4 are testing the real earn/penalty loop, and granting
-yourself fish through them would only prove the debug button works.
+The debug buttons in Settings are for steps 6, 7 and 9 only. Steps 2 to 5 test the real earn and
+penalty loop.
 
-1. **It opens at all** (M0). All five tabs load: Focus, Aquarium, Stats, Shop, Settings, each with
-   its own icon, coral when selected (added December 2026, drawn in Skia, never seen on a phone). The
-   first-launch onboarding appears, scrolls cleanly on your device, and does **not** come back on
-   the next launch.
-2. **A session runs and the notification fires** (M1). Start a focus session, lock the phone, wait
-   it out. The end-of-session notification arrives, and the time on return is correct. Then a
-   second run: pause, resume, reset — the remainder never drifts.
-3. **The tank looks right** (M2). Complete a session and watch a fish appear and swim. Does it read
-   as a fish? Does it hold 60fps once there are several? Force-quit and reopen — it is still there.
-4. **A fish gets sick and recovers** (M3/M4). Start a focus session, background the app for **more
-   than 8 seconds**, come back: the session abandons, a fish goes grey and sluggish and flinches.
-   Complete the next session and watch it recover. Separately confirm a Control Center swipe-down
-   and a quick lock/unlock (under 8s) do **not** trigger it.
-5. **The merge sequence lands** (M3). **No longer a 6-hour wait — this is what the debug panel is
-   for.** In Settings, tap "Hatch a … Fry" three times. Go to the Aquarium: three Fry, all
-   tappable. Select all three and Merge. Watch the converge →
-   burst → reveal sequence and judge whether it reads as satisfying — that is the *only* thing
-   this step is asking, and the merge itself is the real `mergeFish`, not a debug shortcut. Then
-   try an invalid selection (two fish, or a mix of stages) and confirm the Merge button stays
-   disabled rather than erroring.
-6. **Stats and Settings read correctly** (M5). Stats with a real week of data and with an empty
-   history; the five-tab bar is not crowded. Then the one M5 check nothing else can make: set
-   Reduce Motion to **off** while the iOS accessibility setting is **on**, and confirm full tank
-   motion and the full merge sequence come back.
-7. **The shop demos end to end** (M6a). Buy Golden Koi — the "Buying…" state is visible for about a
-   second, then the row pops and bursts. Buy repeatedly until you hit the 1-in-10 simulated
-   failure and confirm the error reads sensibly and the row recovers. Tap "Set active", then
-   force-quit and reopen: both the unlock and the active species survive. Tap "Restore
-   purchases" — but see the honest caveat below before reading anything into it.
-   **Then actually see what you bought** — this also used to be unreachable. With Golden Koi set
-   active, go to Settings and tap "Hatch a Golden Koi Fry" (the button names the species the store
-   will really hatch), then open the Aquarium: a gold fish, swimming next to the starter Tetras.
-   That is MVP feature 8 demonstrated rather than asserted, and it is the second thing the debug
-   panel exists for. Owning a second species also now changes what a *long* session pays out, so
-   tap "Hatch a Juvenile (random species)" a few times and confirm the draw really does vary.
-8. **The debug panel itself behaves** (post-M6a). Settings scrolls far enough to reach it and both
-   of its buttons are tappable — the card is tall, and this is the layout most likely to clip on a
-   smaller phone. Confirm it is unmistakably marked as debug-only, and that after using it the
-   Stats screen still shows only sessions you actually completed: hatching must never move focus
-   time, sessions, or the streak — and must never cure a sick fish.
-
-9. **The pre-session preview and the two hatch tiers agree with reality** (post-M6a reward
-   rearchitecture). On Focus, step the length up through 50 minutes and watch the "YOU'LL HATCH"
-   line flip from "A Fry — `<your species>`" to "A Juvenile — a random species from your
-   collection", and back down again. Then run one short session and one at 50+ and confirm the
-   tank gets exactly what the preview promised. This is also the first honest look at the new
-   pacing: a fish per session is either the right amount of feedback or too much, and only real
-   use answers that.
-10. **The three concept-gallery gaps closed after M6a** (see CLAUDE.md's "Concept gallery vs. the
-    built app"). Complete a focus session and confirm the Session Complete screen actually takes
-    over the whole Focus tab — badge, "Session complete", the earned-fish card, "See your tank"
-    (jumps to the Aquarium tab) and "Start another session" (returns to the idle Focus state, not
-    straight into a new session). Confirm a completed **break** does *not* show it. On the normal
-    Focus screen (idle or running), confirm the "YOUR TANK" mini preview shows up to 3 of your
-    most recently hatched fish and is not tappable. Finally, look at the clock digits, the Focus
-    screen's headings and any screen title: on a real device this is `ui-rounded`'s actual SF Pro
-    Rounded design (iOS resolves it live from the on-device system font — no bundled font file),
-    which a simulator sometimes renders closer to the plain system face; judge the *warmth* on a
-    physical phone, not the simulator.
+1. **It opens.** Four tabs: Tank, Stats, Shop, Settings. The welcome screens show once and do not
+   come back on the next launch. The tank appears on the Tank tab and turns round once.
+2. **One full 25-minute session.** Start it and leave the phone on the Tank tab without touching it.
+   **Watch heat and battery:** note the battery level before and after, and feel the phone. **The
+   screen must stay on** the whole time, and no animal may fall ill. Note that Expo Go keeps the
+   screen on by itself while developing, so this does not yet prove a released app would. At the end,
+   the notification and the hatch both happen.
+3. **Timer.** Change the length with minus and plus. Pause, resume, give up. The time never drifts.
+   Take a break, then skip one.
+4. **Leaving early.** Start a session and switch to another app for more than 8 seconds. On return it
+   says "You left early" and one animal is unwell. Finish a session and it recovers. A Control Center
+   swipe or an absence under 8 seconds does nothing. Also lock the phone by hand for over 8 seconds
+   and decide whether that penalty feels right.
+5. **The tank.** Turn it all the way round with one finger. Pinch to zoom. Does it feel smooth? Do
+   the animals look right, and is every shark bigger than every clownfish? Force-quit and reopen: the
+   animals and the tank shape are still there.
+6. **Tap, then Merge.** Hatch three Fry of one kind with the debug button. Tap one: it and two others
+   get a ring. Press Merge once and watch. Then tap an animal with fewer than two like it, and check
+   the screen says why it cannot merge yet.
+7. **Adding squares.** Get enough animals for a spare square. Tap the squares button at the top left,
+   tap a dashed square, then tap a square of the tank to take it back. Try to split the tank in two:
+   it should refuse with a reason. Press Done. The shape survives a restart.
+8. **Day and night.** Press the button at the top right. Both looks must be easy to read. Press it
+   back to what the clock says, and check Settings shows automatic again. If you can, leave the app
+   open across 7:00 or 19:00.
+9. **Shop.** Buy a species, see the loading state, keep buying until a simulated failure, and check
+   it recovers. Make one active and hatch it. Check the pictures match the animals in the tank.
+   "Restore purchases" proves little with the mock (see below).
+10. **Session length and reward.** Under 50 minutes hatches a Fry of the active kind. 50 or more
+    hatches a Juvenile of any kind you own. The line under the clock says which.
+11. **Stats and Settings.** Stats with no history and with some. The debug buttons are reachable and
+    do not change Stats or cure a sick animal. Set "Less motion" to **Off** in the app while the iOS
+    Reduce Motion setting is **on**: full motion returns.
 
 ### Known and accepted limitations at the close of M6a
 

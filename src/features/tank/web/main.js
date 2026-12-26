@@ -1,0 +1,25 @@
+/* The page inside the app. TankView.tsx shows it in a web view; this file is the web view's side of the conversation. */
+import { startTank } from './show.js';
+
+const app = window.ReactNativeWebView || window.parent;
+const send = (message) => app.postMessage(JSON.stringify(message), ...(window.ReactNativeWebView ? [] : ['*']));
+
+try {
+  const show = startTank(document.getElementById('tank'), send), list = document.getElementById('list');
+  let named = '';
+  window.tank = {
+    show,
+    sync(want) {
+      document.body.className = want.night ? 'night' : 'day';
+      show.sync(want);
+      /* VoiceOver cannot see inside a picture, so every animal is also a button. */
+      const names = want.animals.map((a) => `${a.id}|${a.name}${a.sick ? ', unwell' : ''}`).join('\n');
+      if (names !== named) { named = names; list.replaceChildren(...want.animals.map((a) => { const b = document.createElement('button'); b.textContent = a.name + (a.sick ? ', unwell' : ''); b.onclick = () => send({ type: 'animal', id: a.id }); return b; })); }
+    },
+  };
+  window.addEventListener('message', (e) => { try { const m = JSON.parse(e.data); if (m.type === 'sync') window.tank.sync(m.want); } catch { /* not ours */ } });
+  document.getElementById('tank').addEventListener('webglcontextlost', () => send({ type: 'lost' }));   // the phone took the drawing memory back
+  send({ type: 'ready' });
+} catch (e) {
+  send({ type: 'failed', reason: String((e && e.message) || e) });
+}

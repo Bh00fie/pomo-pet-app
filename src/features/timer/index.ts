@@ -1,4 +1,4 @@
-export { FocusScreen } from './FocusScreen';
+export { useStayAwake } from './useStayAwake';
 export { useTimer } from './useTimer';
 export type { UseTimerResult } from './useTimer';
 export { useTimerStore, durationMsForMode } from './useTimerStore';

@@ -31,7 +31,7 @@ export const NOTIFICATIONS = {
   sessionEndCategory: 'session-end',
   focus: {
     title: 'Focus session complete',
-    body: 'Nice work. A new fish hatched — take a break.',
+    body: 'Nice work. A new animal hatched. Time for a break.',
   },
   break: {
     title: 'Break over',
@@ -68,18 +68,6 @@ export const REWARDS = {
   longSessionThresholdMinutes: 50,
 } as const;
 
-export const HEALTH = {
-  /**
-   * Multiplier applied to a sick fish's saturation (docs/PLAN.md M4) — desaturation, not a flat
-   * recolor, is the visual tell that the leave-early penalty actually harmed a fish. Applied to
-   * every color derived from the species' base saturation (`src/features/aquarium/Fish.tsx`).
-   */
-  sickSaturationMultiplier: 0.3,
-  /** Multiplier on `AQUARIUM.tailWagFrequency` for a sick fish — a slower wag is what makes the
-   *  swim read as sluggish rather than merely a different color. */
-  sickTailWagMultiplier: 0.4,
-} as const;
-
 export const SHOP = {
   /**
    * USD prices for species sold in the shop (docs/PLAN.md M6a), keyed by species id
@@ -94,6 +82,16 @@ export const SHOP = {
     'indigo-betta': 2.99,
     'reef-shark': 4.49,
     clownfish: 3.99,
+    seahorse: 1.99,
+    crab: 1.99,
+    axolotl: 2.99,
+    puffer: 2.99,
+    angler: 2.99,
+    jellyfish: 2.99,
+    octopus: 3.99,
+    turtle: 3.99,
+    stingray: 3.99,
+    whale: 4.99,
   } as Record<string, number>,
   /** Chance (0..1) a mock purchase fails on its own, so the shop UI has to render a real failure
    *  path rather than only ever observing success — see `MockEntitlementProvider`. */
@@ -109,23 +107,6 @@ export const SHOP = {
 export const STAGES = ['fry', 'juvenile', 'elder'] as const;
 export type StageId = (typeof STAGES)[number];
 
-export const AQUARIUM = {
-  /** Inset from the tank edge fish steer within, so fins/tails don't clip the glass. */
-  tankPaddingPx: 28,
-  wander: {
-    /** px/s cruising speed range; picked once per fish from a stable per-fish seed. */
-    minSpeed: 30,
-    maxSpeed: 58,
-    /** Max heading change per second while steering toward a target — caps how sharply a fish
-     *  can turn, so direction changes read as a steer rather than a snap. */
-    turnRateMax: 3.2,
-    /** Distance to the current target at which a fish picks a new random one. */
-    retargetRadius: 20,
-    /** Frame delta is clamped to this before integrating steering, so resuming from a
-     *  backgrounded/slow frame never produces a large single-frame jump. */
-    maxFrameDtMs: 50,
-  },
-  bob: { amplitudePx: 4, speedHz: 0.8 },
-  /** Multiplier on `speed*4` driving tail-wag frequency — matches the reference canvas fish. */
-  tailWagFrequency: 4,
-} as const;
+/** The most animals the tank draws at once. More than this is hard to see on a phone, and hard work
+ *  for it. The rest are safe, they are only out of sight. */
+export const MAX_ANIMALS_SHOWN = 40;

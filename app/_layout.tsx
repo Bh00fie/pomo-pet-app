@@ -1,29 +1,33 @@
+// One weight at a time: importing from the package itself would bundle all six.
+import { Gabarito_500Medium } from '@expo-google-fonts/gabarito/500Medium';
+import { Gabarito_700Bold } from '@expo-google-fonts/gabarito/700Bold';
+import { Gabarito_800ExtraBold } from '@expo-google-fonts/gabarito/800ExtraBold';
+import { useFonts } from 'expo-font';
 import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { StyleSheet, View } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
-import { useLeaveEarlyPenalty, useSessionReward } from '@/features/pet';
 import { OnboardingScreen } from '@/features/onboarding/OnboardingScreen';
+import { useLeaveEarlyPenalty, useSessionReward } from '@/features/pet';
+import { useStayAwake } from '@/features/timer';
 import { selectHydrated, useAppStore } from '@/store';
-import { colors } from '@/theme';
+import { ThemeProvider, useTheme } from '@/theme';
 
-/** Renders nothing — mounts the M2 session→reward bridge and the M4 leave-early-penalty bridge
- *  at the app root, so a session that completes or gets auto-abandoned while the user is on
- *  another tab still lands. See useSessionReward.ts / useLeaveEarlyPenalty.ts. */
-function SessionRewardBridge() {
+/** Renders nothing. What a finished or broken-off session does, and keeping the screen on while one
+ *  runs, belong to the app and not to a screen: they must work whichever tab is open. */
+function SessionBridge() {
   useSessionReward();
   useLeaveEarlyPenalty();
+  useStayAwake();
   return null;
 }
 
 /**
- * First-launch-only onboarding (docs/PLAN.md M5), gated on the store rather than a route so the
- * tabs underneath are already mounted and ready the instant it is dismissed — no navigation, just
- * an overlay that stops rendering once `onboardingCompletedAt` is set. Waits for `hydrated` so a
- * returning user's real `onboardingCompletedAt` is read before deciding, rather than flashing the
- * screen against the store's default (`null`) for one frame on every launch.
+ * The welcome screens, on the first launch only. They lie over the tabs instead of being a route, so
+ * the tank is already running underneath when they close. They wait for `hydrated`, or a returning
+ * user would see them flash by on every launch.
  */
 function OnboardingGate() {
   const hydrated = useAppStore(selectHydrated);
@@ -38,15 +42,33 @@ function OnboardingGate() {
   );
 }
 
-export default function RootLayout() {
+function App() {
+  const { colors, look } = useTheme();
+  const hydrated = useAppStore(selectHydrated);
+  const [fontsReady, fontsFailed] = useFonts({ Gabarito_500Medium, Gabarito_700Bold, Gabarito_800ExtraBold });
+
   return (
-    <GestureHandlerRootView style={{ flex: 1, backgroundColor: colors.deep }}>
+    <GestureHandlerRootView style={{ flex: 1, backgroundColor: colors.room }}>
       <SafeAreaProvider>
-        <StatusBar style="light" />
-        <SessionRewardBridge />
-        <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.deep } }} />
-        <OnboardingGate />
+        <StatusBar style={look === 'day' ? 'dark' : 'light'} />
+        <SessionBridge />
+        {/* Wait for the saved look and the typeface, so nothing jumps from day to night or from one
+            font to another. A font that fails to load is no reason to show nothing. */}
+        {hydrated && (fontsReady || fontsFailed) && (
+          <>
+            <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.room } }} />
+            <OnboardingGate />
+          </>
+        )}
       </SafeAreaProvider>
     </GestureHandlerRootView>
+  );
+}
+
+export default function RootLayout() {
+  return (
+    <ThemeProvider>
+      <App />
+    </ThemeProvider>
   );
 }

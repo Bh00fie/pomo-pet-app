@@ -39,6 +39,7 @@ beforeEach(() => {
     notificationId: null,
     backgroundedAt: null,
     lastPenaltyToken: 0,
+    leftEarly: false,
   });
 });
 
@@ -400,5 +401,50 @@ describe('syncFromSettings', () => {
     useAppStore.setState((s) => ({ settings: { ...s.settings, workMinutes: 45 } }));
     useTimerStore.getState().syncFromSettings();
     expect(useTimerStore.getState().timer.status).toBe('completed');
+  });
+});
+
+describe('leftEarly', () => {
+  const awayFor = (ms: number) => {
+    useTimerStore.getState().noteBackgrounded(NOW + 1_000);
+    useTimerStore.getState().resolveForeground(NOW + 1_000 + ms);
+  };
+
+  it('is set after staying away past the grace period', () => {
+    useTimerStore.getState().start();
+    awayFor(8_001);
+    expect(useTimerStore.getState().leftEarly).toBe(true);
+  });
+
+  it('is not set after a short time away', () => {
+    useTimerStore.getState().start();
+    awayFor(8_000);
+    expect(useTimerStore.getState().leftEarly).toBe(false);
+  });
+
+  it('is not set after giving up by hand', () => {
+    useTimerStore.getState().start();
+    useTimerStore.getState().abandon();
+    expect(useTimerStore.getState().timer.status).toBe('abandoned');
+    expect(useTimerStore.getState().leftEarly).toBe(false);
+  });
+
+  it('is cleared when a new session starts', () => {
+    useTimerStore.getState().start();
+    awayFor(8_001);
+
+    useTimerStore.getState().start();
+
+    expect(useTimerStore.getState().timer.status).toBe('running');
+    expect(useTimerStore.getState().leftEarly).toBe(false);
+  });
+
+  it('is cleared by going back to idle', () => {
+    useTimerStore.getState().start();
+    awayFor(8_001);
+
+    useTimerStore.getState().reset();
+
+    expect(useTimerStore.getState().leftEarly).toBe(false);
   });
 });

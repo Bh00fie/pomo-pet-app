@@ -1,6 +1,8 @@
 // `Fish` is the pet/zoo domain type (docs/PLAN.md M2) — defined once in `src/features/pet/model`
 // and re-exported here so the persisted shape and the domain model can never drift apart.
 import type { Fish, SpeciesId } from '@/features/pet/model';
+import type { Cell } from '@/features/tank/plan';
+import type { LookPreference } from '@/theme/daylight';
 export type { Fish, FishHealth, SpeciesId } from '@/features/pet/model';
 
 /**
@@ -18,6 +20,8 @@ export interface Settings {
   hapticsEnabled: boolean;
   notificationsEnabled: boolean;
   reduceMotion: ReduceMotionPreference;
+  /** Day, night, or `'auto'` to follow the clock. See `src/theme/daylight.ts`. */
+  look: LookPreference;
   /**
    * Species a *short* session's Fry hatches as, once the user owns more than the starter
    * (docs/PLAN.md M6a). A long session ignores this and draws at random from the whole owned
@@ -56,5 +60,7 @@ export interface PersistedState {
   settings: Settings;
   stats: Stats;
   entitlements: Entitlements;
+  /** The shape of the tank: its floor squares, in the order they were added. */
+  tank: { cells: Cell[] };
   onboardingCompletedAt: number | null;
 }

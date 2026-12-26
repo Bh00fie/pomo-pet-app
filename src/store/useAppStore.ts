@@ -9,7 +9,9 @@ import { evaluateMerge, type MergeResult } from '@/features/pet/merge';
 import { SPECIES_ORDER, STARTER_SPECIES_ID, type SpeciesId } from '@/features/pet/model';
 import { applyPenalty } from '@/features/pet/penalty';
 import { applySessionReward, hatchFish, pickRandomSpeciesId } from '@/features/pet/reward';
+import { totalValue } from '@/features/pet/value';
 import { applyCompletedSessionToStreak, toLocalDateString } from '@/features/streak';
+import { squaresAllowed, STARTER_CELLS, toggleSquare, type Cell, type SquareResult } from '@/features/tank/plan';
 import { SCHEMA_VERSION, migrate } from './migrations';
 import { asyncStorageJSON } from './storage';
 import type { PersistedState, Settings } from './types';
@@ -75,6 +77,12 @@ interface AppActions {
    */
   mergeFish: (selectedIds: string[], now: number) => MergeResult;
   /**
+   * Adds a floor square to the tank, or takes it away if the tank already has it. How many it may
+   * have comes from what the animals are worth together (`src/features/tank/plan.ts`). Nothing
+   * changes unless the result says `ok`.
+   */
+  toggleTankSquare: (cell: Cell) => SquareResult;
+  /**
    * Adds a species to `entitlements.unlockedSpeciesIds` (docs/PLAN.md M6a). Idempotent — a no-op
    * (no `set` at all) if the species is already owned, e.g. a duplicate purchase attempt. Does
    * **not** talk to any `EntitlementProvider`; callers (the Shop screen) resolve the purchase
@@ -123,10 +131,17 @@ interface AppActions {
 export type AppStore = PersistedState & {
   /** False until AsyncStorage has been read back, so UI can avoid flashing default state. */
   hydrated: boolean;
+  /**
+   * The last merge since the app opened, not saved. It is written in the same `set` as the animals,
+   * so the tank learns *that three animals merged* at the same moment as it learns that they are
+   * gone. Two separate updates could reach it one frame apart, and it would miss the animation.
+   */
+  lastMerge: { id: string; from: string[] } | null;
 } & AppActions;
 
 const initialPersisted: PersistedState = {
   fish: [],
+  tank: { cells: [...STARTER_CELLS] },
   settings: {
     workMinutes: TIMER.defaultWorkMinutes,
     shortBreakMinutes: TIMER.defaultShortBreakMinutes,
@@ -134,6 +149,7 @@ const initialPersisted: PersistedState = {
     hapticsEnabled: true,
     notificationsEnabled: true,
     reduceMotion: 'system',
+    look: 'auto',
     activeSpeciesId: STARTER_SPECIES_ID,
   },
   stats: {
@@ -157,6 +173,7 @@ export const useAppStore = create<AppStore>()(
     (set, get) => ({
       ...initialPersisted,
       hydrated: false,
+      lastMerge: null,
 
       setSettings: (patch) => set((s) => ({ settings: { ...s.settings, ...patch } })),
       completeOnboarding: () => set({ onboardingCompletedAt: Date.now() }),
@@ -228,7 +245,14 @@ export const useAppStore = create<AppStore>()(
           now,
           idFactory: () => generateFishId(now),
         });
-        if (result.ok) set({ fish: result.fish });
+        if (result.ok) set({ fish: result.fish, lastMerge: { id: result.newFish.id, from: result.removedIds } });
+        return result;
+      },
+
+      toggleTankSquare: (cell) => {
+        const { fish, tank } = get();
+        const result = toggleSquare(tank.cells, cell, squaresAllowed(totalValue(fish)));
+        if (result.ok) set({ tank: { cells: result.cells } });
         return result;
       },
 
@@ -257,7 +281,7 @@ export const useAppStore = create<AppStore>()(
         set((s) => ({ settings: { ...s.settings, activeSpeciesId: speciesId } }));
       },
 
-      resetAll: () => set({ ...initialPersisted }),
+      resetAll: () => set({ ...initialPersisted, lastMerge: null }),
 
       // --- Debug-only actions (added post-M6a review; updated for the reward rearchitecture) ---
       // TODO: remove or gate before EAS build submission.
@@ -286,6 +310,7 @@ export const useAppStore = create<AppStore>()(
         settings: s.settings,
         stats: s.stats,
         entitlements: s.entitlements,
+        tank: s.tank,
         onboardingCompletedAt: s.onboardingCompletedAt,
       }),
       onRehydrateStorage: () => (_state, error) => {

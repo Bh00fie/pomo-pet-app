@@ -1,21 +1,28 @@
-/**
- * Pins the rounded-display-face fix (see CLAUDE.md's "Concept gallery vs. the built app" and
- * `typography.ts`'s doc comment). `jest.config.js`'s Haste config defaults the test platform to
- * `ios` (this is an iOS-only app), so `Platform.select` resolves the `ios` branch here exactly as
- * it would on device — no Platform mocking needed.
- */
-import { typography } from '../typography';
+import { fonts, typography } from '../typography';
 
 describe('typography', () => {
-  it('gives the prominent/short faces the rounded system design on iOS', () => {
-    expect(typography.display.fontFamily).toBe('ui-rounded');
-    expect(typography.title.fontFamily).toBe('ui-rounded');
-    expect(typography.heading.fontFamily).toBe('ui-rounded');
+  it('uses the heavy cut of Gabarito for titles and headings', () => {
+    expect(typography.title.fontFamily).toBe('Gabarito_800ExtraBold');
+    expect(typography.heading.fontFamily).toBe('Gabarito_800ExtraBold');
   });
 
-  it('keeps body/label/caption on the plain system face', () => {
-    expect(typography.body.fontFamily).toBe('System');
-    expect(typography.label.fontFamily).toBe('System');
-    expect(typography.caption.fontFamily).toBe('System');
+  it('uses the lighter cuts for running text', () => {
+    expect(typography.body.fontFamily).toBe('Gabarito_500Medium');
+    expect(typography.label.fontFamily).toBe('Gabarito_700Bold');
+    expect(typography.small.fontFamily).toBe('Gabarito_500Medium');
+  });
+
+  it('never sets a font weight, because each weight is its own family', () => {
+    for (const style of Object.values(typography)) {
+      expect(style).not.toHaveProperty('fontWeight');
+    }
+  });
+
+  it('names the four cuts that get loaded', () => {
+    expect(Object.values(fonts)).toEqual([
+      'Gabarito_500Medium',
+      'Gabarito_700Bold',
+      'Gabarito_800ExtraBold',
+    ]);
   });
 });

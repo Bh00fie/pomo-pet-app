@@ -81,6 +81,7 @@ describe('migrate', () => {
       ...before.settings,
       reduceMotion: 'system',
       activeSpeciesId: STARTER_SPECIES_ID,
+      look: 'auto',
     });
     expect(after.stats).toEqual(before.stats);
     expect(after.onboardingCompletedAt).toBe(12345);
@@ -158,6 +159,7 @@ describe('migrate — v2 -> v3, reduceMotion tri-state (M5)', () => {
       ...before.settings,
       reduceMotion: 'system',
       activeSpeciesId: STARTER_SPECIES_ID,
+      look: 'auto',
     });
   });
 
@@ -210,7 +212,11 @@ describe('migrate — v3 -> v4, activeSpeciesId (M6a)', () => {
   it('leaves every other settings field untouched', () => {
     const before = v3State() as PersistedState;
     const after = migrate(before, 3);
-    expect(after.settings).toEqual({ ...before.settings, activeSpeciesId: STARTER_SPECIES_ID });
+    expect(after.settings).toEqual({
+      ...before.settings,
+      activeSpeciesId: STARTER_SPECIES_ID,
+      look: 'auto',
+    });
   });
 
   it('walking from v1 all the way to v4 applies all three migrations in order', () => {
@@ -291,7 +297,7 @@ describe('migrate — v4 -> v5, Fish.xp removed (post-M6a reward rearchitecture)
     const before = v4State() as PersistedState;
     const after = migrate(before, 4);
 
-    expect(after.settings).toEqual(before.settings);
+    expect(after.settings).toEqual({ ...before.settings, look: 'auto' });
     expect(after.stats).toEqual(before.stats);
     expect(after.entitlements).toEqual(before.entitlements);
     expect(after.onboardingCompletedAt).toBe(before.onboardingCompletedAt);
@@ -303,5 +309,59 @@ describe('migrate — v4 -> v5, Fish.xp removed (post-M6a reward rearchitecture)
     expect(result.settings.reduceMotion).toBe('on');
     expect(result.settings.activeSpeciesId).toBe(STARTER_SPECIES_ID);
     expect(result.fish).toEqual([]);
+  });
+});
+
+/** A v5 payload: what was saved before the 3D tank. */
+function v5State(): Record<string, unknown> {
+  return {
+    fish: [{ id: 'a', speciesId: 'golden-koi', stage: 'elder', bornAt: 1000, health: 'sick' }],
+    settings: {
+      workMinutes: 40,
+      shortBreakMinutes: 10,
+      longBreakMinutes: 20,
+      hapticsEnabled: false,
+      notificationsEnabled: false,
+      reduceMotion: 'on',
+      activeSpeciesId: 'golden-koi',
+    },
+    stats: { totalFocusMs: 5, completedSessions: 1, focusMsByDate: { '2026-01-05': 5 } },
+    entitlements: { unlockedSpeciesIds: ['coral-tetra', 'golden-koi'], unlockedTankIds: ['rectangular'] },
+    onboardingCompletedAt: 12345,
+  };
+}
+
+const THREE_BY_TWO = [
+  [0, 0], [1, 0], [2, 0],
+  [0, 1], [1, 1], [2, 1],
+];
+
+describe('migrate, v5 -> v6, the 3D tank', () => {
+  it('is the current version', () => {
+    expect(SCHEMA_VERSION).toBe(6);
+  });
+
+  it('adds an automatic look and the starting tank', () => {
+    const result = migrate(v5State(), 5);
+
+    expect(result.settings.look).toBe('auto');
+    expect(result.tank).toEqual({ cells: THREE_BY_TWO });
+  });
+
+  it('leaves everything else as it was', () => {
+    const { settings, tank, ...rest } = migrate(v5State(), 5);
+    const { settings: oldSettings, ...oldRest } = v5State();
+
+    expect(rest).toEqual(oldRest);
+    expect(settings).toEqual({ ...(oldSettings as object), look: 'auto' });
+    expect(tank).toBeDefined();
+  });
+
+  it('does not crash on junk', () => {
+    expect(migrate(null, 5)).toBeNull();
+    expect(migrate('junk', 5)).toBe('junk');
+    expect(migrate(42, 5)).toBe(42);
+    expect(migrate({}, 5)).toEqual({ settings: { look: 'auto' }, tank: { cells: THREE_BY_TWO } });
+    expect(migrate({ settings: null, tank: 'junk' }, 5).tank).toEqual({ cells: THREE_BY_TWO });
   });
 });

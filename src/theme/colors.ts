@@ -1,30 +1,47 @@
 /**
- * Palette. Deliberately aquarium-flavoured: deep water background, warm coral accents.
- * Kept as flat tokens so the Skia renderer and the RN UI layer can share exact values.
+ * Two palettes with the same names: the room by day and the room by night. By day it is a blush
+ * wall with plum ink. By night the wall goes dark plum and the tank is the lamp.
+ *
+ * `room` is also painted behind the 3D tank, which reads it from this file (scripts/build-tank.mjs).
  */
-export const colors = {
-  // Water / surfaces
-  abyss: '#04101A',
-  deep: '#07131F',
-  surface: '#0E2033',
-  surfaceRaised: '#16304A',
-  glass: 'rgba(255,255,255,0.06)',
+const day = {
+  room: '#F7B7A3',
+  /** Panels and controls that sit on the wall. */
+  panel: '#FCD3C5',
+  panelRaised: '#FFE9DF',
 
-  // Text
-  text: '#EAF4FF',
-  textMuted: '#8FA9C2',
-  textFaint: '#5B7488',
+  ink: '#2B182B',
+  inkSoft: '#5E3B4C',
+  /** Text on a solid `ink` or `danger` button. */
+  onInk: '#FFE9DF',
 
-  // Accents
-  coral: '#FF8A65',
-  coralDeep: '#E5613C',
-  kelp: '#4FD1A5',
+  sea: '#0F6E72',
+  seaSoft: '#A5DCD3',
   sun: '#FFD166',
-  danger: '#FF5C7A',
+  danger: '#A3202F',
+  line: 'rgba(43,24,43,0.18)',
+};
 
-  // States
-  sick: '#6B7A85',
-  outline: 'rgba(143,169,194,0.22)',
-} as const;
+export type Palette = Record<keyof typeof day, string>;
+export type ColorToken = keyof Palette;
 
-export type ColorToken = keyof typeof colors;
+const night: Palette = {
+  room: '#2A1D45',
+  panel: '#3A2A5C',
+  panelRaised: '#4C3975',
+
+  ink: '#FFE3D3',
+  inkSoft: '#C9B3D6',
+  onInk: '#2A1D45',
+
+  sea: '#6FE3D6',
+  seaSoft: '#2C6275',
+  sun: '#FFD166',
+  danger: '#FF8C8C',
+  line: 'rgba(255,227,211,0.18)',
+};
+
+export const palettes = { day, night } as const;
+
+/** The five colours of the sand, from the bottom up. The Stats bars use them too. */
+export const SAND_LAYERS = ['#74508C', '#E9573F', '#F2AE2E', '#2E9C92', '#FFF0D2'] as const;
