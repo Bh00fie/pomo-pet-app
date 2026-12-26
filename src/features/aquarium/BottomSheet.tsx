@@ -44,5 +44,6 @@ const useStyles = makeStyles((colors) => ({
   root: { flex: 1, justifyContent: 'flex-end' },
   // Plum by day and by night: the night's ink is light and would not darken anything.
   dark: { ...StyleSheet.absoluteFill, backgroundColor: palettes.day.ink, opacity: 0.35 },
-  sheet: { width: '100%', backgroundColor: colors.panel, borderTopLeftRadius: 31, borderTopRightRadius: 31, overflow: 'hidden' },
+  // Not wider than a phone needs, for iPad.
+  sheet: { width: '100%', maxWidth: 640, alignSelf: 'center', backgroundColor: colors.panel, borderTopLeftRadius: 31, borderTopRightRadius: 31, overflow: 'hidden' },
 }));

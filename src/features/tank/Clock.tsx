@@ -2,6 +2,7 @@ import { useWindowDimensions, View } from 'react-native';
 
 import { fonts, makeStyles } from '@/theme';
 import { Text } from '@/ui';
+import { clockSize } from './clockSize';
 
 /**
  * The time left, as big as the phone allows. Every digit sits in a box of the same width, so the
@@ -10,7 +11,7 @@ import { Text } from '@/ui';
 export function Clock({ time }: { time: string }) {
   const styles = useStyles();
   const { width } = useWindowDimensions();
-  const size = Math.min(width * 0.252, 150);
+  const size = clockSize(width);
   return (
     <View style={styles.row} accessible accessibilityRole="timer" accessibilityLabel={`${time} left`}>
       {[...time].map((char, i) => (

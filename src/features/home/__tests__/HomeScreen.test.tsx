@@ -192,11 +192,12 @@ describe('the egg', () => {
   it('comes to you when you are on another tab at the end', async () => {
     await render(<App />);
     await press('Start');
+    const { room } = mockTank.want;
     await openTab('My aquarium');
-    expect(mockTank.want.view).toBe('top');
+    expect(mockTank.want.room.bottom).toBeLessThan(0.5); // above the panel
     await pass(25 * MINUTE);
     expect(screen.getByText('Session done!')).toBeTruthy();
-    expect(mockTank.want.view).toBe('clock');
+    expect(mockTank.want.room).toEqual(room);
     await warmEgg();
     await press('Put it in my tank');
     expect(screen.getByLabelText('25:00 left')).toBeTruthy();
@@ -215,11 +216,12 @@ describe('the egg', () => {
 describe('the tabs', () => {
   it('stops drawing the tank on Past, and moves it up on My aquarium', async () => {
     await render(<App />);
-    expect(mockTank.want).toMatchObject({ view: 'clock', paused: false });
+    expect(mockTank.want).toMatchObject({ paused: false });
     await openTab('Past');
     expect(mockTank.want.paused).toBe(true);
     await openTab('My aquarium');
-    expect(mockTank.want).toMatchObject({ view: 'top', paused: false });
+    expect(mockTank.want.paused).toBe(false);
+    expect(mockTank.want.room.bottom).toBeLessThan(0.5);
   });
 
   it('only My aquarium answers to a tap on an animal, and it forgets it when you leave', async () => {

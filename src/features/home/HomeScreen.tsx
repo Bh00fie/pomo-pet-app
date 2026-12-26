@@ -1,6 +1,7 @@
 import * as Haptics from 'expo-haptics';
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { View } from 'react-native';
+import { useWindowDimensions, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useReduceMotion } from '@/anim';
 import { AquariumPanel } from '@/features/aquarium/AquariumPanel';
@@ -18,6 +19,7 @@ import { makeStyles, spacing, useTheme } from '@/theme';
 import { Text } from '@/ui';
 import { EggScreen } from './EggScreen';
 import { TimerScreen } from './TimerScreen';
+import { roomFor } from './room';
 
 /** The egg starts to rock for the last part of a session. */
 const ROCKS_AFTER = 0.85;
@@ -33,6 +35,8 @@ const ROCKS_AFTER = 0.85;
 export function HomeScreen() {
   const styles = useStyles();
   const bottom = useBarHeight();
+  const { width, height } = useWindowDimensions();
+  const { top } = useSafeAreaInsets();
   const { look } = useTheme();
   const motion = useReduceMotion();
   const timer = useTimer();
@@ -72,7 +76,7 @@ export function HomeScreen() {
       ? { id: egg.id, kind: egg.speciesId, age: egg.stage, open: false }
       : null;
   const want: TankWant = {
-    view: tab === 'aquarium' ? 'top' : 'clock',
+    room: roomFor(tab === 'aquarium' ? 'aquarium' : 'timer', { width, height, top, bar: bottom }),
     hatch,
     cells: tank.cells,
     decor: tank.decor,

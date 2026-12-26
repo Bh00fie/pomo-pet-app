@@ -22,7 +22,7 @@ import type { TankWant } from '../protocol';
 import { TankView } from '../TankView';
 
 const want: TankWant = {
-  view: 'clock', hatch: null, decor: {}, place: false,
+  room: { top: 0.3, bottom: 0.8 }, hatch: null, decor: {}, place: false,
   cells: [[0, 0], [1, 0]], animals: [], edit: false, night: false, egg: true, rock: false, motion: 1,
   paused: false, picked: [], fresh: null, merged: null, tour: false,
 };

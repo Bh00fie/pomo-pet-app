@@ -9,10 +9,12 @@ Parked ideas from planning discussions — not in scope until MVP has shipped an
 - **Task tagging** — attach a session to a task/subject, see time-per-task breakdown
 - **Home screen widget** — shows pet growth + today's progress
 - **Achievements/badges** — first 10hrs, 7-day streak, night owl, etc.
-- **Currency system separate from fish** — coins earned per minute focused, spent on cosmetics only
-- **Value points: sell animals, buy coral, caves and tank shapes** — the user's idea. Animals already
-  have a value, and the total already decides how many squares the tank may have. Points, selling and
-  buying decorations are not built
+- **Currency system separate from fish**: coins earned per minute focused, spent on cosmetics only
+- **A web version, and a Mac extension or app** (the user's idea)
+- **Real payments**: the provider interface and its lessons are in commit `5812686`,
+  `src/features/shop/EntitlementProvider.ts` and `docs/PLAN.md` M6a
+
+Value points (sell animals, buy coral, caves and tank squares) were the user's idea and are built.
 
 ## v2+ — bigger investment, only if there's traction
 

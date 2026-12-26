@@ -17,12 +17,12 @@ interface Step {
 const STEPS: readonly Step[] = [
   {
     title: 'Focus hatches an egg',
-    body: 'Every session you finish gives you one animal. From 50 minutes it is one size bigger.',
+    body: 'A finished session gives you an egg. Hold it to warm it. From 50 minutes the animal is bigger.',
     animals: [{ speciesId: 'coral-tetra', stage: 'fry', size: 62 }],
   },
   {
     title: 'Three become one',
-    body: 'Tap an animal. If you have three alike, they merge into a bigger one.',
+    body: 'In My aquarium, tap an animal. Three alike can merge into a bigger one.',
     animals: [
       { speciesId: 'clownfish', stage: 'fry', size: 30 },
       { speciesId: 'clownfish', stage: 'fry', size: 30 },
@@ -31,7 +31,7 @@ const STEPS: readonly Step[] = [
   },
   {
     title: 'Your tank grows',
-    body: 'The more your animals are worth, the more squares you can add. Drag to look all the way round.',
+    body: 'The more you have ever hatched, the more squares you can add. Drag to look all the way round.',
     animals: [{ speciesId: 'turtle', stage: 'elder', size: 88 }],
   },
   {

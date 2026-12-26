@@ -2,7 +2,7 @@
  * Local notification scheduled for the exact `endsAt` of a running session, so the user is told
  * their session finished even with the app backgrounded or the screen locked.
  *
- * Every call is wrapped: notification permission can be denied, and Expo Go on SDK 54 is a
+ * Every call is wrapped: notification permission can be denied, and Expo Go is a
  * restricted host for this module. A failure here must never take the timer down with it — the
  * timer is authoritative, the notification is a courtesy.
  */

@@ -6,14 +6,13 @@ import { startEgg } from './egg.js';
 import { Tank } from './tank.js';
 
 const { PI, min, max, abs, round, hypot } = Math;
-/* Where the tank stands on the screen. drop: how far below the middle, fit: how much of the height it may take.
-   'clock' leaves room for the clock above it, 'top' leaves the lower half to the panel of My aquarium. */
-const VIEWS = { clock: { drop: .1, fit: .5 }, top: { drop: -.235, fit: .36 } };
+/* Puts the tank in the middle of the free part of the screen. drop: how far below the screen's middle, fit: how much of its height the tank may take. */
+const placeIn = ({ top, bottom }) => ({ drop: (top + bottom) / 2 - .5, fit: max(.12, (bottom - top) * .94) });
 
 export function startTank(canvas, send) {
   const R = new T.WebGLRenderer({ canvas, alpha: true, antialias: true, powerPreference: 'low-power' });
   R.shadowMap.enabled = true; R.shadowMap.type = T.PCFSoftShadowMap;
-  const eye = { turn: 0, tilt: 0, zoom: 1, ...VIEWS.clock };
+  const eye = { turn: 0, tilt: 0, zoom: 1, drop: .08, fit: .45 };
   let egg = null, hatching = null, move = 0, tank = null, want = null, squares = '', last = 0, drawn = 0, busyUntil = 0, held = false;
   const busy = (s) => { busyUntil = max(busyUntil, performance.now() + s * 1000); };
 
@@ -31,8 +30,9 @@ export function startTank(canvas, send) {
       if (!same) tank.stock(next.animals, { fresh: next.fresh, merged: next.merged, still });
     }
     Object.assign(tank.want, { edit: !!next.edit, night: !!next.night, egg: !!next.egg, rock: !!next.rock }); tank.picked = next.picked || [];
-    if (first) { Object.assign(eye, VIEWS[next.view]); if (next.tour && !still) eye.tour = 0; }
-    if (was && was.view !== next.view) { move = still ? 0 : 1; if (still) Object.assign(eye, VIEWS[next.view]); }
+    const goal = placeIn(next.room);
+    if (first && next.tour && !still) eye.tour = 0;
+    if (first || still) Object.assign(eye, goal); else if (abs(goal.drop - eye.drop) + abs(goal.fit - eye.fit) > .001) move = 1;
     if (next.hatch) {
       if (!egg) egg = startEgg(R, (m) => send(m.type === 'hatched' ? { ...m, id: hatching } : m));
       if (hatching !== next.hatch.id) { hatching = next.hatch.id; egg.lay(next.hatch.kind, next.hatch.age); }
@@ -48,7 +48,7 @@ export function startTank(canvas, send) {
     if (!tank || !w || !h) return;
     if (canvas.width !== round(w * k) || canvas.height !== round(h * k)) R.setSize(round(w * k), round(h * k), false);
     if (hatching) { egg.draw(dt, w, h, want.motion ?? 1); return; }
-    if (move) { const to = VIEWS[want.view], k = 1 - Math.exp(-dt * 7); eye.drop += (to.drop - eye.drop) * k; eye.fit += (to.fit - eye.fit) * k; if (abs(to.drop - eye.drop) < .001) { Object.assign(eye, to); move = 0; } }
+    if (move) { const to = placeIn(want.room), k = 1 - Math.exp(-dt * 7); eye.drop += (to.drop - eye.drop) * k; eye.fit += (to.fit - eye.fit) * k; if (abs(to.drop - eye.drop) + abs(to.fit - eye.fit) < .001) { Object.assign(eye, to); move = 0; } }
     tank.step(dt, want.motion ?? 1); R.render(tank.scene, tank.camera(w, h));
   }
 

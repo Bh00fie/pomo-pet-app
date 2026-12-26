@@ -19,6 +19,7 @@ import { AnimalSheet } from './AnimalSheet';
 import { Coin } from './Coin';
 import { groupAnimals } from './groups';
 import { NoteBar } from './NoteBar';
+import { PANEL_TOP } from './panelTop';
 import { points as inPoints, type Aquarium, type Section } from './useAquarium';
 
 const SECTIONS: readonly { value: Section; label: string }[] = [
@@ -266,7 +267,7 @@ const useStyles = makeStyles((colors) => ({
     position: 'absolute',
     left: 0,
     right: 0,
-    top: '47%',
+    top: `${PANEL_TOP * 100}%`,
     bottom: 0,
     paddingTop: SIDE,
     paddingHorizontal: SIDE,

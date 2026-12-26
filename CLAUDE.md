@@ -2,31 +2,38 @@
 
 ## Status
 
-The free-phase MVP is code-complete. On 2026-12-26 the user picked a new design and asked for the
-app to be updated to it: one home screen with a 3D tank.
+The free-phase MVP is code-complete. On 2026-12-26 the user picked a design from a plan with 18
+versions, and it was built: three tabs, an egg you warm to hatch, past data, points and a shop. The
+app moved from Expo 54 to 58 on the same day.
 
-**None of this has run on an iPhone.** The most important next step is the on-device checklist in
-`docs/PLAN.md`. Check heat and battery over a full 25-minute session first. Then turning the tank,
-tapping animals, day and night, and that the timer and the penalty still behave.
+**None of this has run on an iPhone.** It was only tried in a browser. The most important next step
+is the on-device checklist in `docs/PLAN.md`. Check heat and battery over a full 25-minute session
+first. Then warming the egg with a finger, turning the tank, and that the timer and the penalty
+still behave.
 
 ## What this is
 
-An iOS Pomodoro timer. Each completed focus session hatches an animal. Three alike merge into a
-bigger one. They live in a 3D tank. Leaving a session early makes an animal unwell. Money comes from
-buying species. "Pomo Pet" is a placeholder name.
+An iOS Pomodoro timer. Each completed focus session gives an egg. You warm it with a finger and an
+animal hatches. Three alike merge into a bigger one. They live in a 3D tank. Leaving a session early
+makes an animal unwell. You sell animals for points, and points buy new kinds and things for the
+tank. "Pomo Pet" is a placeholder name.
 
 ## Where things are
 
-`app/` holds Expo Router routes only. Real code is in `src/{config,features,store,anim,ui,theme}`.
+`app/` holds Expo Router routes only, and there is one: `app/index.tsx` ->
+`src/features/home/HomeScreen.tsx`. Real code is in `src/{config,features,store,anim,ui,theme}`.
 Tunable numbers live in `src/config`.
 
-Four tabs: **Tank**, Stats, Shop, Settings (`src/features/navigation/tabs.ts`). Tank is
-`app/(tabs)/index.tsx` -> `src/features/tank/TankScreen.tsx`. There is no separate Focus or
-Aquarium tab.
+**The three tabs (Timer, Past, My aquarium) are state in `HomeScreen`, not routes.** They share one
+tank behind everything. As routes, each would start its own web view, which is slow and takes a lot
+of memory. `HomeScreen` holds no timing rules and no game rules.
 
-The home screen is the tank, full screen, with the clock on top and one or two buttons at the
-bottom. There is no timer inside the tank, because the clock already shows it. You look at the tank
-from outside and turn it 360 degrees. `TankScreen` holds no timing rules and no game rules.
+- Timer: `home/TimerScreen.tsx`, with `timer/LengthPicker.tsx` (a ruler plus minus and plus, the
+  user wanted both).
+- Past: `src/features/past` (`past.ts` has all date rules).
+- My aquarium: `src/features/aquarium` (Animals, Shop, Shape). Settings is a sheet inside it.
+- The bar: `navigation/SandBar.tsx`. The clock is the only timer on the screen, there is none in the
+  tank. You look at the tank from outside and turn it 360 degrees.
 
 CI (`.github/workflows/ci.yml`) runs `npm ci`, type-check and tests on pull requests and on pushes
 to `main`. `expo-doctor` depends on Expo's servers, so run it by hand.
@@ -37,26 +44,31 @@ The tank is a small web page (three.js r160, about 570 KB, bundled, no internet)
 `react-native-webview`.
 
 - `TankView.tsx` is the phone. `TankView.web.tsx` is an iframe for `npm run web`.
-- The source is `src/features/tank/web/` (kit, shape, creatures, friends, tank, show, main,
+- The source is `src/features/tank/web/` (kit, shape, creatures, friends, egg, tank, show, main,
   `page.html`).
 - `npm run tank` packs it into `page.generated.ts`. Never edit that file. Run the command after any
   change in `web/`, to `pet/sizes.ts`, or to the room colours. `npm run tank -- --check` fails if it is
   out of date.
 - `protocol.ts`: **the app always sends the whole wanted state, never steps.** A lost or repeated
   message does no harm. A restarted page gets everything back.
+- `want.room` says which part of the screen is free (`home/room.ts`). The page cannot see the clock
+  and the buttons in front of it. Change `room.ts` when you change the height of something there.
+- `want.hatch` shows the egg instead of the tank, on the same canvas. The page feels the finger and
+  says `warm` and `hatched`. The store decides what is in the egg.
 - `plan.ts` holds the tank shape rules. The web page reads it too. `words.ts` holds what the screen
   says. Both are plain TypeScript.
 - The page draws 30 frames a second while animals only swim, and stops when nobody can see it.
 - At most `MAX_ANIMALS_SHOWN` (40) are drawn: unwell ones first, then the newest.
-- VoiceOver cannot see into the picture, so the page also lists every animal as a button.
+- VoiceOver cannot see into the picture, so the page also lists every animal as a button, and has a
+  button that opens the egg. If the page cannot draw at all, `EggScreen` shows that button.
 
-**Why a web view, and not expo-gl or react-three-fiber:** it is in Expo Go for SDK 54. It draws with
+**Why a web view, and not expo-gl or react-three-fiber:** Expo Go has it built in. It draws with
 Metal, not the deprecated OpenGL ES. It runs in its own process, so the clock never waits. It is the
 exact page that was designed and tested in a browser.
 
 This replaces the earlier "do not switch the MVP to 3D" decision. The user overruled it by picking
 this design. The `explore/3d-aquarium` branch stays as history. The last commit with the 2D tank is
-`1669127`. Skia is still used for icons and the shop's unlock burst.
+`1669127`. Skia is gone since 2026-12-26: it was only used for six icons.
 
 ## Animals, sizes, value
 
@@ -66,13 +78,14 @@ this design. The `explore/3d-aquarium` branch stays as history. The last commit 
   than a shark. Keep that order when adding one. Even a Fry shark is longer than any clownfish.
 - A new species needs: a record in `model.ts`, a length in `sizes.ts`, a price in `config`, and its
   shape in `web/creatures.js` or `web/friends.js`. Then run `npm run tank` and `npm run pictures`.
-  The second draws `assets/animals.webp` (needs Chrome), used by the shop and welcome screens.
+  The second draws `assets/animals.webp`, `assets/things.webp`, and the icons and the pictures of the
+  bar (needs Chrome). React Native has no SVG here, so they are pictures.
 - **No snakes.** The user does not want them. They are not a good symbol.
 - Each animal has a value (`pet/value.ts`). The user's rule: a small fish is 1, a shark is 10. Each
   merge step is worth three times more, so merging never changes the total.
-- The total decides how many floor squares the tank may have: 6 at the start, up to 20
-  (`squaresAllowed`). The user can move squares into any joined shape.
-- Points, selling animals and buying decorations are the user's idea. They are **not built**.
+- **`earned` decides how many floor squares the tank may have**, not the animals you have now: 6 at
+  the start, up to 20 (`squaresAllowed`). It counts everything ever hatched, so selling never makes
+  the tank smaller. The user can move squares into any joined shape.
 
 ## Rules that must hold
 
@@ -112,20 +125,22 @@ this design. The `explore/3d-aquarium` branch stays as history. The last commit 
 
 - `applyPenalty` makes the newest **healthy** animal sick. `cureOneSickFish` cures the newest
   **sick** one. One each. Ties on `bornAt` go to the later array entry. Nothing is ever deleted.
-- **The cure stays in `applySessionReward`, never in `hatchFish`.** The debug panel uses `hatchFish`
-  and must not give a recovery nobody earned.
-- `selectNewestFish` has no health filter. Do not merge these three rules into one.
+- **The cure stays in `applySessionReward`, never in `hatchFish` or `openEgg`.** The session earns it,
+  not the egg. The debug panel uses `hatchFish` and must not give a recovery nobody earned.
 
 ### Rewards
 
-- Every completed focus session hatches exactly one new animal. Nothing gains XP.
+- Every completed focus session lays exactly one egg, and what is in it is decided right then
+  (`applySessionReward`). Nothing gains XP.
+- **An egg that is not opened yet is saved** (`eggs`). `openEgg` moves its animal to `fish`. That
+  write happens the moment the egg breaks, before any words appear, so closing the app loses nothing.
 - Under `REWARDS.longSessionThresholdMinutes` (50): a Fry of the active species. 50 or more: a
   Juvenile of a random owned species. 50 is on the 5-minute grid and splits the choices 9 and 9.
 - `hatchFish` is the one place an animal is added by a hatch.
 - Always resolve the active species through `selectSpawnSpeciesId` / `resolveSpawnSpeciesId`. The
   saved setting can name a species the user does not own. The random draw is filtered to ids still in
   the catalog.
-- To say what hatched, read the animal itself, not the active species setting.
+- An egg comes before everything else, on whichever tab you are. It never covers a running clock.
 
 ### Merging
 
@@ -140,7 +155,8 @@ this design. The `explore/3d-aquarium` branch stays as history. The last commit 
 
 ### Store and migrations
 
-- Zustand + AsyncStorage. `SCHEMA_VERSION` is 6 (v6 added `settings.look` and `tank.cells`).
+- Zustand + AsyncStorage. `SCHEMA_VERSION` is 7 (v7 added `eggs`, `points`, `earned`, `tank.decor` and
+  `tank.spare`).
 - Bump it when the saved shape **or the meaning of a default** changes, and add a migration and a
   test. `persist` lays saved state over the defaults, so old values survive otherwise.
 - `Fish` is defined once, in `pet/model.ts`. `store/types.ts` re-exports it.
@@ -152,7 +168,9 @@ this design. The `explore/3d-aquarium` branch stays as history. The last commit 
 - Count days midnight to midnight and round, so 23h and 25h days still count as one.
 - Build past days from calendar fields (`new Date(y, m, d - i)`), not by subtracting milliseconds.
 - Do not parse a date key in a component. `new Date('2026-03-08')` is UTC midnight.
-- `stats.ts`, `streak.ts` and `daylight.ts` take `now` as a parameter.
+- `past.ts`, `streak.ts` and `daylight.ts` take `now` as a parameter.
+- "In a row now" comes from `daysInRow` in `past.ts`. `stats.currentStreak` only changes when a session
+  ends, so it still says 6 after a missed week.
 
 ### Motion
 
@@ -171,28 +189,23 @@ this design. The `explore/3d-aquarium` branch stays as history. The last commit 
 - Typeface: Gabarito, bundled, one family per weight. **Never set `fontWeight` with it.**
 - No all-caps labels.
 
-### Screens
+### Points and the shop
 
-- `ui/Screen` scrolls by itself and takes a `title`. Do not nest another full-screen `ScrollView`.
-  The Tank screen does not use it.
+The user agreed these rules on 2026-12-26. They are pure functions in `src/features/shop/shop.ts`.
 
-### Shop and purchases
-
-- `EntitlementProvider` is shaped like a real IAP SDK. It resolves with a typed reason, and it never
-  writes to the store. The screen does the write.
-- **Write first after success. No is-mounted guard**: the write must survive a tab switch.
-- Keep the `try` around the provider call only, so an applied purchase is never shown as failed.
-- A per-species `useRef` blocks a double tap. Against the mock a double call is invisible; with
-  RevenueCat it is a double charge.
-- The mock reads the app store, so it cannot disagree with it. A clean demo proves nothing about
-  the real seam. "Restore purchases" is close to a no-op until then.
-- **Nothing reconciles entitlements at launch.** Add a startup sync in M6b. Also then: saving can
-  fail silently, and two different species can be bought at once.
+- An animal sells for its value. A new kind costs ten times what its Fry is worth. Coral 5, cave 12.
+- **An unwell animal cannot be sold**, or selling would dodge the penalty for leaving early.
+- Everything costs points. The dollar prices, the mock purchase provider and its lessons are in commit
+  `5812686` (`src/features/shop`) and in `docs/PLAN.md` M6a. Read them before adding real payments.
+- Each sale and purchase reads the store afresh and writes once, so a double tap is refused the second
+  time. A sale can be undone (`lastSale`) until its points are spent.
+- A thing stands on one square. Replace it, or take its square away, and it goes to `tank.spare`.
 
 ### Debug panel
 
-- Settings has debug buttons that hatch a Fry or a random Juvenile. They call the same `hatchFish`
-  and species resolution as real sessions, and do not touch stats, streak or health. Keep it so.
+- Settings has test buttons: hatch a Fry or a random Juvenile, lay an egg, add 50 points. They use the
+  same functions and species resolution as real sessions, and do not touch stats, streak or health.
+  Keep it so.
 - **It must be removed or gated (`__DEV__`) before any release build.** TODOs mark both places.
 
 ## Testing
@@ -209,7 +222,7 @@ this design. The `explore/3d-aquarium` branch stays as history. The last commit 
 - `@testing-library/react-native` v14 is async: await `render`, `renderHook`, `fireEvent`. Awaiting
   `press` on an async handler waits for the whole handler; to see the middle, press inside `act` and
   drop the promise.
-- Skia does not load under Jest. Stub it in tests that mount it.
+- Reanimated has no native code under Jest. `jest.config.js` uses its own resolver for that.
 
 ## Open questions for the user
 
@@ -221,8 +234,9 @@ this design. The `explore/3d-aquarium` branch stays as history. The last commit 
 - Leaving 3 seconds before the end and staying away is penalized in full. Accepted for now.
 - One animal per session, a Juvenile for 50 minutes: is that too generous? Judge from real use.
 - Only the same species can merge. Keep it that way?
-- `settings.hapticsEnabled` has no user. Use `expo-haptics` or drop the field.
-- `StatsScreen` reads `now` at render, so it can be stale after midnight.
+- Merging three animals of which one is unwell gives a healthy one. That can then be sold, so it goes
+  round the rule above. Should the new one stay unwell?
+- `PastScreen` reads `now` at render, so it can be stale after midnight.
 - "Start all over" (reset) also shows onboarding again, and does not stop a running timer.
 
 ## Decided constraints
@@ -234,11 +248,14 @@ this design. The `explore/3d-aquarium` branch stays as history. The last commit 
 - **Free first.** The whole MVP is built and tried in App Store Expo Go. The $99 Apple Developer
   enrollment happens only after the user has used the free build and likes it. Do not suggest paying
   earlier.
-- **Expo SDK pinned to ~54.x. Do not upgrade.** App Store Expo Go only supports 54.
-- Animation in the app is Reanimated 4 + Skia. The tank is three.js in a web view. No Lottie or Rive
+- **Expo SDK 58, the version App Store Expo Go opens.** That app only ever opens one version, so check
+  which one before you upgrade, and do not go ahead of it. It was 54 until September 2026. The user
+  agreed to move on 2026-12-26. Expo Go on iPhone also needs the same Expo account as
+  `npx expo login`. Node 22.13 or newer.
+- Animation in the app is Reanimated 4. The tank is three.js in a web view. No Lottie or Rive
   (need a dev client). No Moti.
-- IAP uses `MockEntitlementProvider` until M6b.
-- Every completed session hatches one animal; merging is the only way up a stage.
+- No real money until the paid phase (M6b). Everything costs points.
+- Every completed session gives one egg with one animal; merging is the only way up a stage.
 
 ### Commit convention
 
