@@ -875,6 +875,11 @@ still-pending stingray is the next test of this and should reuse those extension
 
 ### Visual references
 
+**Redesign direction, picked by the user on 2026-12-26: `docs/redesign/`.** A 3D glass tank lying flat, turned 360
+degrees from the outside, with no in-tank timer because the clock already shows the time left. It is a web prototype
+(three.js) and none of it is in the app. Its README has the rules it follows and what to measure on a phone before
+building it. The 2D Skia tank stays until the user says to start.
+
 Two published concept galleries exist for this project — check both before doing new UI/design work:
 
 - **Full 2D MVP concept** — https://claude.ai/code/artifact/c92d02ea-29b5-4fbe-aa8c-45d6acc39761
