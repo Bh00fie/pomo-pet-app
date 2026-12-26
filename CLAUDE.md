@@ -876,7 +876,8 @@ still-pending stingray is the next test of this and should reuse those extension
 ### Visual references
 
 **Redesign direction, picked by the user on 2026-12-26: `docs/redesign/`.** A 3D glass tank lying flat, turned 360
-degrees from the outside, with no in-tank timer because the clock already shows the time left. It is a web prototype
+degrees from the outside, with no in-tank timer because the clock already shows the time left. The fish are the chubby ones
+(`creatures.js`), also picked by the user. It is a web prototype
 (three.js) and none of it is in the app. Its README has the rules it follows and what to measure on a phone before
 building it. The 2D Skia tank stays until the user says to start.
 
