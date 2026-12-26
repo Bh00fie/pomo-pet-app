@@ -2,7 +2,7 @@
    Every species is a record of numbers, and it changes as it grows: Fry, Juvenile, Elder. */
 {
   const T = window.THREE, K = window.PomoTank, { col, lerp, clamp, ease } = K, { sin, cos, PI, min, max, abs, sqrt, pow, floor, hypot, sign, exp } = Math;
-  const STAGE = { fry: 0, juvenile: 1, elder: 2 }, SIZE = [.47, .72, 1], EYE = [1.5, 1.2, 1], V = new T.Vector3(), Q = new T.Quaternion(), U = new T.Euler();
+  const STAGE = { fry: 0, juvenile: 1, elder: 2 }, SIZE = [.47, .72, 1], AGE = [.55, .77, 1], EYE = [1.5, 1.2, 1], V = new T.Vector3(), Q = new T.Quaternion(), U = new T.Euler();
 
   /* ---------- building blocks ---------- */
   /* Collects triangles. Each corner has a colour, and how far and when it moves: [x, y, z, delay]. */
@@ -37,18 +37,25 @@
   const soft = (d, w, e = .009) => 1 - ease((d - w + e) / (2 * e));
 
   /* ---------- movement and colour ---------- */
-  const MOVE = 'uniform float uPh, uSw, uLen, uUp, uR; attribute vec4 aM; float bend(float x){ float b = clamp((uLen * .5 - x) / uLen, 0., 1.7); return uSw * uLen * (pow(b, 1.7) * sin(uPh + b * 2.6) + .1 * sin(uPh + 1.)); }\n';
-  const moving = (m, u) => { m.onBeforeCompile = (s) => { Object.assign(s.uniforms, u); s.vertexShader = MOVE + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n{ float b = bend(position.x); transformed += aM.xyz * sin(uPh * uR + aM.w); transformed.z += b * (1. - uUp); transformed.y += b * uUp; }'); }; m.customProgramCacheKey = () => 'pal'; return m; };
+  const MOVE = 'uniform float uPh, uSw, uLen, uUp, uR, uTurn; attribute vec4 aM; float bend(float x){ float b = clamp((uLen * .5 - x) / uLen, 0., 1.7); return uSw * uLen * (pow(b, 1.7) * sin(uPh + b * 2.6) + .1 * sin(uPh + 1.)); }\n';
+  const moving = (m, u) => { m.onBeforeCompile = (s) => { Object.assign(s.uniforms, u); s.vertexShader = MOVE + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n{ float b = bend(position.x); transformed += aM.xyz * sin(uPh * uR + aM.w); transformed.z += b * (1. - uUp); transformed.y += b * uUp; float x = position.x; transformed.z += uTurn * x * x; transformed.x -= .667 * uTurn * uTurn * x * x * x; }'); }; m.customProgramCacheKey = () => 'pal'; return m; };
   const pale = col('#A7A296'), ill = (c) => { const l = c.r * .3 + c.g * .59 + c.b * .11; c.r = lerp(c.r, lerp(l, pale.r, .4), .78); c.g = lerp(c.g, lerp(l, pale.g, .4), .78); c.b = lerp(c.b, lerp(l, pale.b, .4), .8); return c; };
+
+  /* How long each animal is when it is full grown, from end to end. A square of the tank is 1.3 wide.
+     The order is the order in real life. The gaps are squeezed: a real whale is over a hundred clownfish long.
+     A Fry is .55 of this and a Juvenile .77, so even a baby shark is longer than any clownfish. */
+  const LONG = { 'coral-tetra': .34, 'indigo-betta': .39, clownfish: .42, seahorse: .46, crab: .48, axolotl: .51, puffer: .52, angler: .56, jellyfish: .62, 'golden-koi': .66, octopus: .7, turtle: .78, stingray: .92, 'reef-shark': 1.02, whale: 1.25 };
 
   /* Registered animals. build() fills the clay; the rest says how it moves and where in the tank it lives. */
   const PALS = {};
   function add(id, rec) { PALS[id] = { layer: 'swim', sway: 0, up: 0, rate: 1, tempo: 1, ...rec }; }
   function make(id, stage, sick, q = 1) {
-    const R = PALS[id], st = STAGE[stage], k = SIZE[st], clay = new Clay(q), glass = new Clay(q), g = new T.Group(), body = new T.Group(), u = { uPh: { value: 0 }, uSw: { value: 0 }, uLen: { value: (R.len || 1) * k }, uUp: { value: R.up }, uR: { value: R.rate } }, c = new T.Color(); g.add(body);
-    const lid = sick ? ill(col(R.lid || R.color)).multiplyScalar(.82) : null, extra = R.build({ clay, glass, st, sick: !!sick, lid, eye: EYE[st], grow: [.6, .82, 1][st] }) || {}; let high = 0, low = 0;
-    [clay, glass].forEach((q, n) => { if (!q.i.length) return; for (let i = 0; i < q.p.length; i++) q.p[i] *= k; for (let i = 0; i < q.m.length; i++) if (i % 4 < 3) q.m[i] *= k; for (let i = 0; i < q.k.length; i++) { high = max(high, q.p[i * 3 + 1]); low = max(low, -q.p[i * 3 + 1]); if (sick && !q.k[i]) { c.setRGB(q.c[i * 4], q.c[i * 4 + 1], q.c[i * 4 + 2]); ill(c); q.c[i * 4] = c.r; q.c[i * 4 + 1] = c.g; q.c[i * 4 + 2] = c.b; } } const geo = new T.BufferGeometry(); geo.setAttribute('position', new T.Float32BufferAttribute(q.p, 3)); geo.setAttribute('color', new T.Float32BufferAttribute(q.c, 4)); geo.setAttribute('aM', new T.Float32BufferAttribute(q.m, 4)); geo.setIndex(q.i); geo.computeVertexNormals(); const m = new T.Mesh(geo, moving(new T.MeshStandardMaterial({ vertexColors: true, roughness: n ? .15 : .32, side: T.DoubleSide, transparent: !!n, depthWrite: !n }), u)); m.castShadow = !n; m.renderOrder = n ? 3 : 0; body.add(m); });
-    const parts = (extra.parts || []).map((f) => f(body, k)); return { g, high, low, size: k, layer: R.layer, step(b, t = b / 5.4) { const p = b * R.tempo; u.uPh.value = p; u.uSw.value = R.sway * (sick ? .35 : 1); if (R.live) R.live(body, t, p, sick); parts.forEach((f) => f && f(t, sick)); } };
+    const R = PALS[id], st = STAGE[stage], k = SIZE[st], clay = new Clay(q), glass = new Clay(q), g = new T.Group(), body = new T.Group(), u = { uPh: { value: 0 }, uSw: { value: 0 }, uLen: { value: (R.len || 1) * k }, uUp: { value: R.up }, uR: { value: R.rate }, uTurn: { value: 0 } }, c = new T.Color(); g.add(body);
+    const lid = sick ? ill(col(R.lid || R.color)).multiplyScalar(.82) : null, extra = R.build({ clay, glass, st, sick: !!sick, lid, eye: EYE[st], grow: [.6, .82, 1][st] }) || {}; let high = 0, low = 0, side = 0; const lo = [9, 9, 9], hi = [-9, -9, -9];
+    [clay, glass].forEach((q, n) => { if (!q.i.length) return; for (let i = 0; i < q.p.length; i++) q.p[i] *= k; for (let i = 0; i < q.m.length; i++) if (i % 4 < 3) q.m[i] *= k; for (let i = 0; i < q.k.length; i++) { high = max(high, q.p[i * 3 + 1]); low = max(low, -q.p[i * 3 + 1]); side = max(side, abs(q.p[i * 3 + 2])); for (let a = 0; a < 3; a++) { lo[a] = min(lo[a], q.p[i * 3 + a]); hi[a] = max(hi[a], q.p[i * 3 + a]); } if (sick && !q.k[i]) { c.setRGB(q.c[i * 4], q.c[i * 4 + 1], q.c[i * 4 + 2]); ill(c); q.c[i * 4] = c.r; q.c[i * 4 + 1] = c.g; q.c[i * 4 + 2] = c.b; } } const geo = new T.BufferGeometry(); geo.setAttribute('position', new T.Float32BufferAttribute(q.p, 3)); geo.setAttribute('color', new T.Float32BufferAttribute(q.c, 4)); geo.setAttribute('aM', new T.Float32BufferAttribute(q.m, 4)); geo.setIndex(q.i); geo.computeVertexNormals(); const m = new T.Mesh(geo, moving(new T.MeshStandardMaterial({ vertexColors: true, roughness: n ? .15 : .32, side: T.DoubleSide, transparent: !!n, depthWrite: !n }), u)); m.castShadow = !n; m.renderOrder = n ? 3 : 0; body.add(m); });
+    const parts = (extra.parts || []).map((f) => f(body, k)); const long = LONG[id] * AGE[st], fit = long / max(...hi.map((v, a) => v - lo[a]));
+    /* fit turns the model into its real size. turn bends the body sideways, so a long animal follows a corner. */
+    return { g, high, low, side, size: k, long, fit, mid: (lo[0] + hi[0]) / 2, layer: R.layer, turn(c) { this.bent = u.uTurn.value = R.turn === false ? 0 : c * fit; }, step(b, t = b / 5.4) { const p = b * R.tempo; u.uPh.value = p; u.uSw.value = R.sway * (sick ? .35 : 1); if (R.live) R.live(body, t, p, sick); parts.forEach((f) => f && f(t, sick)); } };
   }
 
   /* ---------- the first five ---------- */
@@ -82,5 +89,5 @@
     const r = .104 * eye * (id === 'reef-shark' ? .84 : 1), b = skinAt(fat, .2 - (id === 'reef-shark' ? .02 : 0), PI * .3); [1, -1].forEach((d) => clay.eye([b[0], b[1] - r * .2, d * (b[2] - r * .42)], r, [.6, .12, d * .75], lid)); const m = skinAt(fat, .035, PI * .6); clay.ball([m[0] + .012, m[1] + .01, 0], [.03 * eye, .036 * eye * (sick ? .6 : 1), .052 * eye], col('#7A2438').lerp(I[1], .3), { n: 8, w: 12 });
   } }));
 
-  Object.assign(K, { PALS, addPal: add, makePal: make, palKit: { Clay, curve, skinAt, soft, ill, WHITE, INK } });
+  Object.assign(K, { PALS, LONG, AGE, addPal: add, makePal: make, palKit: { Clay, curve, skinAt, soft, ill, WHITE, INK } });
 }

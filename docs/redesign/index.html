@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Pomo Pet version 10</title>
-<meta name="claude:search" content="The design picked for Pomo Pet, a focus timer app with fish: a 3D glass tank with rounded corners, layers of coloured sand, plants and chubby toy fish, lying flat. No rocks, because the clock already shows the time left. The tank turns 360 degrees when you drag it, the phone's buttons work, and you can draw your own tank shape on a grid, such as an S.">
+<meta name="claude:search" content="The design picked for Pomo Pet, a focus timer app with fish: a 3D glass tank with rounded corners, layers of coloured sand, plants and fifteen chubby toy animals at their own sizes, lying flat. No rocks, because the clock already shows the time left. The tank turns 360 degrees when you drag it, the phone's buttons work, and you can draw your own tank shape on a grid, such as an S.">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gabarito:wght@400..900&display=swap">
 <style>
@@ -40,11 +40,11 @@ ul{padding-left:20px;display:grid;gap:7px}
     <p class="lead">The clock already tells you how much is left, so the tank does not count anything. Drag it to go all the way round, 360 degrees.</p>
     <section><h2>Look at it</h2><div class="row"><div class="sw" id="sw" role="group" aria-label="What the phone shows"></div><button class="one" id="tour">Turn it 360</button></div></section>
     <section><h2 id="mk">Draw your own tank</h2><div class="make"><div class="grid" id="grid" role="group" aria-labelledby="mk"></div><div class="shapes" id="sh" role="group" aria-label="Ready-made shapes"></div></div><p id="msg" role="status"></p></section>
-    <section><h2>What changed</h2><ul><li>No rocks round the edge, and none on the sand. The cave is now a clay pot.</li><li>The tank lies flat and stays the same size while you turn it.</li><li>The fish are the chubby ones, fish 2.</li><li>The buttons on the phone work. A 25 minute session takes 50 seconds here.</li></ul></section>
+    <section><h2>What changed</h2><ul><li>No rocks round the edge, and none on the sand. The cave is now a clay pot.</li><li>The tank lies flat and stays the same size while you turn it.</li><li>All fifteen animals can live here, each at its own size. A clownfish is always smaller than a shark.</li><li>The buttons on the phone work. A 25 minute session takes 50 seconds here.</li></ul></section>
   </div>
   <div class="phone" id="phone"><canvas id="cv" tabindex="0" role="img" aria-label="The tank. Drag it, or use the arrow keys, to turn it."></canvas><div class="ui" id="ui"></div></div>
 </main>
 <script src="https://cdn.jsdelivr.net/npm/three@0.160.1/build/three.min.js"></script>
-<script src="plants.js"></script><script src="shape.js"></script><script src="creatures.js"></script><script src="tank.js"></script><script src="page.js"></script>
+<script src="plants.js"></script><script src="shape.js"></script><script src="creatures.js"></script><script src="friends.js"></script><script src="tank.js"></script><script src="page.js"></script>
 </body>
 </html>
