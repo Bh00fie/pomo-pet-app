@@ -1,157 +1,143 @@
-# Pomo Pet (placeholder name)
+# Pomo Pet
 
-A Pomodoro timer for iOS where completed focus sessions hatch "fish" that merge into bigger fish,
-building a personal zoo/aquarium over time. Leave a session early and your pet takes
-the hit — that accountability loop (in the spirit of apps like Forest) is the core retention hook.
+An iPhone focus timer with an aquarium in it. Finish a focus session and a fish hatches. Merge three small fish into one bigger fish. Walk away in the middle of a session and one of your fish gets sick, until your next finished session makes it better.
+
+It is built with React Native, Expo and Skia. There is no account and no server: everything stays on the phone.
+
+It is not on the App Store yet. The free version is feature-complete, and the name may still change.
+
+<p>
+  <img src="docs/images/focus.png" width="24%" alt="Focus screen: a coral ring around the time left, 15:42, with the streak above it and three fish below">
+  <img src="docs/images/session-complete.png" width="24%" alt="Session complete screen: 25 minutes focused, a Coral Tetra Fry hatched">
+  <img src="docs/images/merge.gif" width="24%" alt="Aquarium: three small Coral Tetras are selected, pulled together and replaced by one bigger fish">
+  <img src="docs/images/shop.png" width="24%" alt="Shop screen: five species with prices from 1.99 to 4.49 dollars">
+</p>
+
+*These are the app's real screens, run in a web browser with sample data. On an iPhone the text uses Apple's own fonts.*
+
+## How it works
+
+1. **Pick a length**, from 5 to 90 minutes. The screen shows what you will hatch before you start.
+2. **Finish the session** and one fish hatches straight away. There are no points and no progress bar to fill.
+
+   | Session | You get |
+   | --- | --- |
+   | Under 50 minutes | A Fry of the species you have chosen |
+   | 50 minutes or more | A Juvenile, already one size up, of a random species you own |
+
+3. **Merge** three fish of the same species and size to get one of the next size: Fry, then Juvenile, then Elder.
+4. **Leave for more than 8 seconds** and the session ends with no fish, and your newest healthy fish turns grey and slow. The next session you finish cures it. Opening Control Center, stepping away during a break and pressing "Give up" never make a fish sick.
+
+<img src="docs/images/sick.svg" width="480" alt="The same Coral Tetra twice: coral when healthy, grey when sick">
+
+Finishing at least one session a day builds a streak, and the Stats screen shows your last seven days.
+
+![Five species, each drawn as a Fry, a Juvenile and an Elder](docs/images/species.svg)
+
+Coral Tetra is free. The other four are in the shop, which is a working demo: no real money moves.
+
+## What makes it different
+
+Fish and focus timers are a common pair. This is how Pomo Pet compares with [Forest](https://www.forestapp.cc) and with five fish timers on the App Store: [Pondoro](https://apps.apple.com/us/app/id6782290304), [Focus Aquarium](https://apps.apple.com/us/app/id6760512225), [Pondlet](https://apps.apple.com/us/app/id6843314570), [Pomofish](https://apps.apple.com/us/app/id6758751129) and [FocusFishing](https://apps.apple.com/us/app/id6754167200). It goes by what their own pages said in late 2026.
+
+| | Pomo Pet | The five fish timers | Forest |
+| --- | --- | --- | --- |
+| If you leave early | A fish gets sick, and your next session cures it | None mentions a fish getting sick. Two say there is no punishment | The tree dies |
+| Getting a bigger fish | Merge three into one | None mentions merging | Not applicable |
+
+- **The penalty can be undone.** Losing something for good is harsh, and no penalty is easy to ignore. Here one early exit costs one fish its health, and one finished session gives it back.
+- **You know the reward before you start.** Session length decides the size of the fish, and the Focus screen shows it as you change the time. In FocusFishing, a longer session improves your chances of a rare fish instead.
+- **Fish are drawn by code.** No species uses an image file. Each one is a short list of numbers, such as body length, fin size, tail shape and colour, so a new species takes a few dozen lines.
+
+**Where they are ahead:** they are finished products on the App Store. Between them they offer app blocking, widgets, a timer on the Lock Screen, sounds, iCloud backup and many more species. Pomo Pet has none of those.
+
+## Architecture
+
+```mermaid
+flowchart TB
+  screen["Focus screen"] --> timer["Timer<br/>one end time, no countdown"]
+  ios["iOS: app left or reopened"] --> timer
+  tank["Aquarium: merge pressed"] --> merge["merge.ts<br/>three fish become one"]
+  timer -->|"session finished"| reward["reward.ts<br/>hatch one fish, cure one"]
+  timer -->|"away over 8 s"| penalty["penalty.ts<br/>one fish gets sick"]
+  reward --> store["Store<br/>saved on the phone"]
+  penalty --> store
+  merge --> store
+  store --> draw["Screens<br/>one canvas, one clock"]
+```
+
+The rules of the game are plain TypeScript functions with no React, React Native or Expo in them. They take the current fish and return the new ones, so they can be tested without a phone. The store applies the result and saves it, and the screens only draw what the store holds.
+
+### Design decisions
+
+| Decision | Why | What it costs |
+| --- | --- | --- |
+| **Store the time a session ends**, and never count down | iOS pauses an app's timers in the background. The time left is always worked out from the clock, so it cannot drift. | Pausing has to save the time left and set a new end time. |
+| **Decide the penalty from two timestamps** | A timer would not run while the app is in the background. On return, the app compares when you left with now. | Nothing happens until you come back. |
+| **One place decides what happened while you were away** | A late timer tick could reach a session before the "you were away" check and reward someone who left. Ticks now do nothing until that check has run. | One more rule to remember when changing the timer. |
+| **Save first, animate second** | A merge is stored before its animation starts, so closing the app halfway loses nothing. | The new fish is hidden until the animation reveals it. |
+| **One clock for the whole tank** | Fish positions change outside React, so more fish does not mean more re-rendering. | The movement code needs a phone to test properly. |
+| **2D fish, not 3D** | A 3D version works, on the [`explore/3d-aquarium`](https://github.com/Bh00fie/pomo-pet-app/tree/explore/3d-aquarium) branch. It made the JavaScript 44% bigger, and each new species would take days instead of hours. | The tank has less depth. |
+| **The shop sits behind an interface** | The screens ask for a purchase and get back a result or a reason. Moving to real payments replaces one file. | The demo shop cannot show every way a real one fails. |
+| **Saved data has a version number** | Older saves are upgraded step by step when the app opens. It is on version 5. | Every change to the saved data needs an upgrade step and a test. |
 
 ## Status
 
-✅ **The free-phase MVP (M0–M6a) is feature-complete.** Every screen is real, nothing is a
-placeholder, every milestone has been independently reviewed, and every line of it was written
-without spending a penny on an Apple Developer account.
+| | |
+| --- | --- |
+| Built | Timer, aquarium, merging, sick fish, streaks, stats, shop, settings and first-launch guide |
+| Tested | 383 automated tests in 23 files, and a clean type check |
+| Not done | The [ten-step check on a real iPhone](docs/PLAN.md#consolidated-on-device-checklist--everything-to-test-on-your-phone-all-six-milestones) |
+| After that | Decide whether to join the Apple Developer Program, then add real payments and release |
 
-**The only thing left is your phone.** Nothing in this repo has ever run on one. The remaining work
-is not code — it is an eight-step pass through the **consolidated on-device checklist** in
-[`docs/PLAN.md`](docs/PLAN.md), and then deciding whether the app is worth the $99/yr Apple
-Developer Program fee. In short, that checklist is:
+Known limits:
 
-1. It opens in App Store Expo Go and all five tabs load; onboarding shows once (M0)
-2. A session runs, the end-of-session notification fires, pause/resume/reset never drift (M1)
-3. A fish appears, swims, reads as a fish, holds 60fps, and survives a force-quit (M2)
-4. Backgrounding past 8s sicken a fish; the next completed session cures it; a Control Center
-   swipe or a sub-8s lock does **not** trigger it (M3/M4)
-5. The merge sequence lands — converge → burst → reveal — and reads as satisfying (M3)
-6. Stats and Settings lay out correctly, and Reduce Motion `off` with the iOS setting `on`
-   visibly restores full motion (M5)
-7. The shop demos end to end, including the 1-in-10 simulated failure, and a bought species is
-   actually visible in the tank (M6a)
-8. The debug panel is reachable, obviously debug-only, and leaves Stats honest
+- Closing the app completely in the middle of a session loses that session. It also avoids the penalty.
+- Fish of different species cannot merge, and the app does not explain why.
+- "Restore purchases" changes nothing yet, because the demo shop reads the same saved data it would restore.
+- Settings has a debug panel that hatches fish instantly. It must be removed before any release.
+- A fish for every session may be too generous. Only real use will tell.
 
-Steps 5 and 7 used to be the problem: under the original XP-accumulation model they needed roughly
-six hours of focus time to reach. That model is gone — see below — and a **testing-only debug
-panel** in Settings makes them instant anyway: "Hatch a Fry" and "Hatch a Juvenile" call the exact
-same hatch primitive a completed session does, so what you are judging is the real mechanic, not a
-mock-up. The panel is marked for removal before any real build.
+## Run it
 
-What that adds up to: start/pause/resume/reset run off an
-absolute-timestamp state machine (`endsAt`, never a decrementing counter), with customizable
-work/break lengths and a local notification scheduled for the end of the session. **Every completed
-focus session hatches exactly one new fish, immediately** — there is no XP and no invisible progress
-bar. How long you focused decides what you get: under 50 minutes hatches a **Fry** of whichever
-species you have active, 50 minutes or more hatches a **Juvenile** of a species drawn at random from
-everything you own, so a long session is worth three short ones *and* is the reason to own more than
-one species. The Focus screen shows which of the two the current duration setting will produce,
-live, next to the length stepper. Fish are drawn procedurally in Skia — body, tail and fins are
-parametric paths, so the three stages are parameter sets rather than separate assets — and the whole
-tank animates off a single shared frame clock. Merging is the only way a fish crosses a stage
-boundary: tap three of the same stage and species and merge them into one of the next stage, with a
-converge → burst → spring-reveal sequence. Leave a focus session backgrounded past an 8-second grace
-period — for the whole session or just past the grace period, it makes no difference now — and it is
-abandoned and your most recently hatched fish goes grey, desaturated and sluggish, until a completed
-session nurses it back. Consecutive days with a completed session build a streak.
-
-M5 fills in everything around that loop: a Stats tab with today's focus time, current streak,
-all-time total and a seven-day bar chart (bucketed by *local* calendar day, so it holds up across a
-DST transition and near midnight); a Settings tab with notifications, a reset-all-data action
-behind a confirm dialog, and a Reduce Motion control that is a genuine two-way override — it can
-force **full** motion even when iOS accessibility asks for reduced, not just the other way round;
-and a first-launch explainer of the core loop.
-
-M6a adds the shop: an `EntitlementProvider` interface shaped after a real IAP SDK, a mock behind
-it that is genuinely async and fails one purchase in ten on purpose, buyable species drawn from the
-same procedural system as the starter rather than as assets, a locked/desaturated preview
-treatment, an unlock animation, and a toggle for which species short sessions hatch. No real money is
-involved anywhere; swapping in RevenueCat at M6b changes one file.
-
-**There are five species now, and they differ in shape, not just hue.** Coral Tetra (starter),
-Golden Koi ($1.99), Indigo Betta ($2.99), Reef Shark ($4.49) and Clownfish ($3.99). The shark is an
-elongated torpedo body — more than twice as long as it is tall, against roughly 1.5× for the others
-— with an oversized dorsal fin, modest pectorals and a forked crescent tail; the clownfish is a
-chubbier body carrying the app's first pattern, white bands clipped to its own silhouette. Getting
-there needed three small additions to the shared parameter record (independent dorsal/pectoral fin
-scales, a tail-shape option, and a pattern option), all of which are additive: every species that
-predates them renders byte-for-byte as before, pinned by tests against the original values. Two
-more sellable species, a new tail silhouette and a pattern renderer cost **nothing measurable** in
-bundle size — which is the concrete version of why this app draws its fish procedurally in 2D
-rather than shipping 3D assets.
-
-**Two honest caveats before the decision gate.** "Restore purchases" is close to a no-op — the
-mock reads ownership out of the same local store the result is reconciled into, so it cannot change
-anything, and the flow exists for M6b rather than for today; a restore that "works" on your phone
-is evidence of nothing. And the pacing is now the opposite question to the one it used to be: nine
-short sessions get you a Juvenile the slow way, three long ones get you an Elder's worth of
-Juveniles, and a first fish arrives on session one instead of after five. Whether that is too
-generous is a judgement to make from real use, not from the debug panel. Both are written up in
-[`docs/PLAN.md`](docs/PLAN.md).
-
-Everything machine-checkable passes: 362 unit tests across 19 suites, type-check, `expo-doctor`
-18/18, and a 4.73 MB iOS bundle export. Everything still open needs a real iPhone.
-
-## Running it
+You need Node.js, and an iPhone with [Expo Go](https://apps.apple.com/app/expo-go/id982107779) from the App Store.
 
 ```sh
 npm install
-npx expo start   # scan the QR with App Store Expo Go (SDK 54)
-npm test         # jest-expo — timer engine, pet/reward domain, store migrations, screen tests
+npx expo start      # then scan the QR code with the iPhone camera
+```
+
+Expo stays on **SDK 54** on purpose. It is the newest version the App Store's Expo Go can open, which keeps the app free to run on a phone.
+
+To check a change:
+
+```sh
+npm test            # rules, saved-data upgrades and screens
 npm run typecheck
-npm run doctor
+npm run doctor      # Expo's own health check
 ```
 
-## Tech stack
+The tests run in New York time, because the streak and stats tests cover the days when the clocks change.
 
-- React Native + Expo, **pinned to SDK ~54** — the newest SDK the App Store build of Expo Go
-  supports, which is what keeps the whole MVP free to build and test. Do not upgrade.
-- Expo Router for navigation; `app/` holds routes only, all real code lives in `src/`
-- Reanimated 4 + Skia for animation (both ship inside Expo Go — not Lottie/Rive/Moti)
-- Zustand + AsyncStorage with a versioned schema and migration runner from commit one
-- iOS only for v1 (Android is an easy add later via Expo if it comes to that)
-- No custom backend for the MVP — all state is local on-device
-- Shipped via EAS Build / EAS Submit, but only after the M6a decision gate
-
-## Layout
+## Folders
 
 ```
-app/                 Expo Router routes — thin re-exports only
-src/config/          tunable constants (timer lengths, hatch threshold, grace periods)
-src/features/        timer, aquarium, stats, settings, onboarding, shop — one folder per feature
-src/store/           Zustand store, persisted slice, schema version + migrations
-src/anim/            motion tokens, reduce-motion hook, shared animation primitives
-src/ui/              Screen / Text / Button / Card primitives
-src/theme/           colors, spacing, typography tokens
+app/             Routes only. Each file points to a screen in src/
+src/config/      Every number you might tune: lengths, limits, prices
+src/features/    One folder each: timer, pet, aquarium, streak, stats, shop, settings, onboarding
+src/store/       Saved state, its version number and its upgrades
+src/anim/        The tank's clock, motion settings and shared effects
+src/ui/          Screen, Text, Button and Card
+src/theme/       Colours, spacing and type
+docs/            Plans, and the pictures on this page
 ```
 
-## Docs
+Built with Expo Router, Reanimated 4, Skia, Zustand and AsyncStorage. iPhone only for now.
 
-- [`docs/MVP.md`](docs/MVP.md) — what's actually in scope for v1, and the definition of done
-- [`docs/PLAN.md`](docs/PLAN.md) — step-by-step build sequence, from Apple Developer account setup
-  through TestFlight to App Store launch
-- [`docs/FUTURE_FEATURES.md`](docs/FUTURE_FEATURES.md) — everything else discussed (leaderboards,
-  Apple Health integration, Watch app, alternate app concepts) — parked until after MVP ships
-- [`CLAUDE.md`](CLAUDE.md) — context file for AI-assisted development on this repo
+## More detail
 
-## Design references
-
-- [Full 2D MVP concept gallery](https://claude.ai/code/artifact/c92d02ea-29b5-4fbe-aa8c-45d6acc39761)
-  — the three stages, the merge mechanic, the animated aquarium, and all 5 screens. Predates the
-  reward rearchitecture, so anything it says about XP is out of date
-- [3D vs 2D tank comparison](https://claude.ai/code/artifact/50773e34-7db6-46ac-b803-6a5fb4dffe93)
-  — the 3 tank shapes rendered live, plus screens restyled from the real `src/theme/` tokens
-
-## Explorations
-
-`explore/3d-aquarium` is a parked spike (not merged, no PR) that tested whether the aquarium
-should be real 3D, Forest-style, instead of the planned 2D Skia fish. It contains a working
-`expo-gl` + `three` prototype with three purchasable tank shapes, and `docs/3D_AQUARIUM_REPORT.md`.
-
-Short version: 3D works and does **not** cost Expo Go compatibility, but it is recommended for
-deferral to v2 — a new fish species costs hours as a 2D parameter record and days as a rigged 3D
-asset, and selling species is the business model. The Reef Shark and Clownfish added since then are
-the evidence for that: genuinely different silhouettes, a few dozen lines each, zero bundle cost.
-Revisit at the M6a gate.
-
-## Monetization
-
-IAP unlocks for additional pet species/biomes on top of a free base app with one starter species.
-Four species are sellable today ($1.99–$4.49), all built as parameter records in the same
-procedural renderer — so the marginal cost of the next SKU stays measured in hours, not asset
-pipelines.
+- [What version 1 includes](docs/MVP.md)
+- [The build plan, review notes and iPhone checklist](docs/PLAN.md)
+- [Ideas for later](docs/FUTURE_FEATURES.md)
+- [The 3D aquarium report](https://github.com/Bh00fie/pomo-pet-app/blob/explore/3d-aquarium/docs/3D_AQUARIUM_REPORT.md)
+- [Working notes for developers and coding assistants](CLAUDE.md)
