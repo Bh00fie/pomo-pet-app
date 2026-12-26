@@ -1,9 +1,9 @@
-/* The tank: rounded glass, layers of sand, plants, and fish that follow the shape. Drag it to go all the way round.
+/* The tank: rounded glass, layers of sand, plants, and animals that follow the shape. Drag it to go all the way round.
    Nothing in here counts down. The clock does that. */
 {
   const T = window.THREE, K = window.PomoTank, { Plan, C, col, lerp, clamp, ease } = K, { sin, cos, PI, min, max, abs, round, hypot, exp, atan2 } = Math;
   const LAYERS = ['#74508C', '#E9573F', '#F2AE2E', '#2E9C92', '#FFF0D2'], THICK = [.12, .18, .1, .2, .14], SAND = .82, WATER = 2.02, BEND = .44;
-  const FISH = [['golden-koi', 'elder'], ['coral-tetra', 'juvenile'], ['clownfish', 'elder'], ['coral-tetra', 'fry'], ['indigo-betta', 'juvenile'], ['golden-koi', 'juvenile'], ['coral-tetra', 'fry']];
+  const CREW = [['golden-koi', 'elder'], ['coral-tetra', 'juvenile'], ['clownfish', 'elder'], ['reef-shark', 'juvenile'], ['indigo-betta', 'juvenile'], ['coral-tetra', 'fry'], ['clownfish', 'fry']], SCALE = .78;
   const M = new T.Matrix4(), V = new T.Vector3(), std = (color, o) => new T.MeshStandardMaterial({ color, roughness: .85, ...o }), cast = (g) => { g.traverse((m) => { if (m.isMesh) m.castShadow = m.receiveShadow = true; }); return g; };
 
   /* ---------- things that stand on the sand ---------- */
@@ -23,8 +23,8 @@
   const kind = (i, j) => (((i * 5 + j * 3 + i * j) % 7) + 7) % 7;
 
   class Tank {
-    constructor(cells, eye) {
-      this.plan = new Plan(cells); this.t = this.since = this.murk = this.edit = 0; this.state = 'focus'; this.eye = eye || { turn: 0, tilt: 0, zoom: 1 }; const S = this.scene = new T.Scene(), { plan } = this, b = plan.box, [mx, mz] = plan.mid;
+    constructor(cells, eye, crew = CREW) {
+      this.crew = crew; this.plan = new Plan(cells); this.t = this.since = this.murk = this.edit = 0; this.state = 'focus'; this.eye = eye || { turn: 0, tilt: 0, zoom: 1 }; const S = this.scene = new T.Scene(), { plan } = this, b = plan.box, [mx, mz] = plan.mid;
       S.add(new T.HemisphereLight('#ffffff', '#e8c9b0', 1.75)); const R = max(b.x1 - b.x0, b.z1 - b.z0) / 2 + 2.2, d = new T.DirectionalLight('#fff5e4', 2.1); d.position.set(mx + 3, 9, mz + 4.4); d.target.position.set(mx, 0, mz); d.castShadow = true; d.shadow.mapSize.set(1024, 1024); d.shadow.radius = 4; d.shadow.bias = -.0006; d.shadow.normalBias = .03; Object.assign(d.shadow.camera, { left: -R, right: R, top: R, bottom: -R, near: 1, far: 22 }); S.add(d, d.target);
       this.face = new T.DirectionalLight('#ffffff', .35); this.face.target.position.set(mx, .8, mz); S.add(this.face, this.face.target);   // follows the camera, so the back is never dark
       this.sand(); this.glass(); this.decorate(); this.life();
@@ -32,7 +32,7 @@
     add(...m) { this.scene.add(...m); return m[0]; }
 
     sand() {
-      const { plan } = this, lines = plan.lines(0, BEND, .16), top = (i, x, z) => { let y = .06; for (let k = 0; k <= i; k++) y += THICK[k]; if (i < 0) return y; const a = min(.05, THICK[i] * .4, (THICK[i + 1] ?? 1) * .4); return y + a * (sin(x * 1.9 + i * 2.1) * .7 + sin(z * 2.2 - i * 1.3) * .7); };
+      const { plan } = this, lines = plan.lines(0, BEND, .16), top = (i, x, z) => { let y = .06; for (let k = 0; k <= i; k++) y += THICK[k]; if (i < 0) return y; if (i === THICK.length - 1) return SAND; const a = min(.05, THICK[i] * .4, (THICK[i + 1] ?? 1) * .4); return y + a * (sin(x * 1.9 + i * 2.1) * .7 + sin(z * 2.2 - i * 1.3) * .7); };
       THICK.forEach((_, i) => { this.add(new T.Mesh(K.walls(lines, (x, z) => top(i - 1, x, z), (x, z) => top(i, x, z)), std(LAYERS[i], { map: K.grain(), roughness: 1 }))).receiveShadow = true; });
       this.add(new T.Mesh(K.sheet(plan.lines(-.01, BEND), SAND), std(LAYERS[4], { map: K.grain(), roughness: 1 }))).receiveShadow = true; this.add(K.shadow(plan, '#7a2c22', .45));
     }
@@ -48,24 +48,34 @@
       plan.cells.forEach(([i, j], n) => { const k = i === first[0] && j === first[1] ? 7 : kind(i, j), g = k === 7 ? DECOR.pot() : k === 1 || k === 5 ? DECOR.coral(k === 5 ? '#FFA53D' : undefined) : k === 0 || k === 3 ? DECOR.weed(min(1.15, (WATER - SAND) * (k ? .55 : .75))) : k === 2 ? DECOR.star() : null; if (g) { g.position.set(i * C - (k === 7 ? 0 : .3), SAND, j * C - (k === 7 ? .1 : .3)); this.add(g); }
         if (n % 3 === 1) [[-.34, .3, .17], [-.12, .42, .1]].forEach(([x, z, s], q) => { const m = this.add(new T.Mesh(leaf, std(q ? '#4f9a4c' : '#377f46', { side: T.DoubleSide }))); m.scale.setScalar(s); m.position.set(i * C + x, WATER + .02, j * C + z); m.rotation.y = n / 3 + q * 2; m.renderOrder = 9; m.castShadow = true; }); });
     }
-    /* Fish, egg, bubbles, and the dashed squares you see while adding to the tank. */
+    /* Animals, egg, bubbles, and the dashed squares you see while adding to the tank. */
     life() {
-      const { plan } = this, make = (id, st, ill) => { const f = K.buildFish(id, st, ill); f.g.scale.setScalar(.62); return f; }, room = WATER - SAND; this.way = plan.route();
-      this.fish = FISH.slice(0, clamp(plan.cells.length, 3, 7)).map(([id, st], i, all) => { const a = make(id, st), n = make(id, st, true), g = new T.Group(); g.add(a.g, n.g); n.g.visible = false; this.add(g); return { g, a, n, at: this.way.total * i / all.length, v: .34 + (i * .37 % 1) * .16, y: SAND + room * (.6 + .22 * ((i * .618 + .15) % 1)) }; });
+      const { plan } = this, room = WATER - SAND, make = (id, st, ill) => { const f = K.makePal(id, st, ill, .7); f.k = min(SCALE, (room - .06) / (f.high + f.low)); f.g.scale.setScalar(f.k); return f; }; this.way = plan.route(null, .25);
+      /* Each kind lives at its own depth, so the whole tank is in use. */
+      this.fish = this.crew.map(([id, st], i, all) => { const a = make(id, st), n = make(id, st, true), g = new T.Group(), up = a.high * a.k, low = a.low * a.k, fit = (y) => clamp(y, SAND + .05 + low, WATER - .06 - up); g.add(a.g, n.g); n.g.visible = false; this.add(g); return { id, g, a, n, layer: a.layer, at: this.way.total * i / all.length, y: a.layer === 'top' ? WATER + .1 - up : a.layer === 'floor' ? SAND + low : fit(SAND + (a.layer === 'low' ? .42 : a.layer === 'drift' ? .6 : .56 + .2 * ((i * .618 + .15) % 1))) }; });
+      this.beach = this.walk();
       const [ei, ej] = plan.cells[plan.cells.length - 1]; this.eggAt = new T.Vector3(ei * C + .3, SAND + .17, ej * C + .3); this.egg = this.add(new T.Mesh(new T.SphereGeometry(.15, 22, 16), new T.MeshStandardMaterial({ map: K.spots(), roughness: .5 }))); this.egg.castShadow = true; this.baby = make('coral-tetra', 'fry'); this.add(this.baby.g);
       this.bub = this.add(new T.InstancedMesh(new T.SphereGeometry(.5, 10, 8), new T.MeshStandardMaterial({ color: '#ffffff', transparent: true, opacity: .65, roughness: .2 }), 26)); this.bub.frustumCulled = false; this.bub.renderOrder = 7;
       const c = document.createElement('canvas'); c.width = c.height = 128; const x = c.getContext('2d'); x.strokeStyle = x.fillStyle = '#fff'; x.lineWidth = 7; x.globalAlpha = .28; x.fillRect(8, 8, 112, 112); x.globalAlpha = 1; x.setLineDash([15, 11]); x.strokeRect(9, 9, 110, 110); x.fillRect(58, 42, 12, 44); x.fillRect(42, 58, 44, 12); const pg = new T.PlaneGeometry(C * .94, C * .94); pg.rotateX(-PI / 2); const open = plan.open().filter((q) => K.fits(...q));
       const g = this.ghost = this.add(new T.InstancedMesh(pg, new T.MeshBasicMaterial({ map: new T.CanvasTexture(c), transparent: true, opacity: 0, depthTest: false, depthWrite: false }), max(1, open.length))); g.count = open.length; open.forEach(([i, j], n) => g.setMatrixAt(n, M.makeTranslation(i * C, WATER + .02, j * C))); g.renderOrder = 20; g.frustumCulled = false;
     }
 
+    /* Where a crab can walk: the longest straight stretch of sand, away from the pot and the egg. */
+    walk() { const { plan } = this, first = [...plan.cells].sort((p, q) => hypot(p[0] - 1, p[1]) - hypot(q[0] - 1, q[1]))[0], egg = plan.cells[plan.cells.length - 1]; let best = null; plan.cells.forEach(([i, j]) => { if (plan.has(i - 1, j)) return; let n = 0; while (plan.has(i + n, j)) n++; const busy = [first, egg].filter((c) => c[1] === j && c[0] >= i && c[0] < i + n).length, score = n - busy * 1.6; if (!best || score > best.score) best = { score, x0: i * C - .1, x1: (i + n - 1) * C + .1, z: j * C + .26 }; }); return best; }
+
     set(state, still) { this.state = state; this.since = this.t - (still ? 3 : 0); if (still) { this.murk = state === 'left' ? 1 : 0; this.edit = state === 'edit' ? 1 : 0; } }
     step(dt, p) {
       this.t += dt; this.dt = dt; const t = this.t, st = this.state, z = t - this.since, q = 1 - exp(-dt * 3); K.sway.value = t; this.murk = lerp(this.murk, st === 'left' ? 1 : 0, dt ? q * .7 : 0); this.edit = lerp(this.edit, st === 'edit' ? 1 : 0, dt ? q * 1.4 : 0); const m = this.murk;
       this.far.material.color.set('#1fa3a6').lerp(col('#8f935a'), m); this.near.material.color.set('#8cf0e6').lerp(col('#a8a06a'), m); this.near.material.opacity = .15 + m * .36;
-      this.fish.forEach((f, i) => { const ill = st === 'left' && i === 1, k = ill ? ease(z / 2) : 0; let d = f.at + t * f.v; if (ill) { if (f.stop === undefined) f.stop = d; d = f.stop; } else f.stop = undefined; const a = this.way.at(d), b = this.way.at(d + .16), beat = t * (ill ? 2 : 5.4) + i * 2, yaw = atan2(-(b[1] - a[1]), b[0] - a[0]); f.g.position.set(a[0], lerp(f.y + sin(t * .8 + i * 2) * .06, SAND + .2, k), a[1]); f.g.rotation.set(k * .5, yaw + sin(beat - .6) * .08, 0, 'YXZ'); f.a.g.visible = !ill; f.n.g.visible = ill; const w = ill ? f.n : f.a; w.tail.rotation.y = sin(beat) * .5; w.pecs.forEach((e, n) => { e.rotation.x = (n ? 1 : -1) * (.7 + sin(beat * .8) * .28); }); });
+      this.fish.forEach((f, i) => {
+        const ill = st === 'left' && i === 1, k = ill ? ease(z / 2) : 0, beat = t * (ill ? 2 : 5.4) + i * 2, w = ill ? f.n : f.a; f.a.g.visible = !ill; f.n.g.visible = ill; w.step(beat, t + i * 1.7);
+        if (f.layer === 'floor') { const r = this.beach, half = max(.02, (r.x1 - r.x0) / 2), s = t * (ill ? 0 : .16) / half + i, u = abs(((s / 2) % 1) * 2 - 1); f.g.position.set(lerp(r.x0, r.x1, ease(u)), f.y, r.z); f.g.rotation.set(0, -PI / 2, 0); return; }
+        let d = f.at + t * .36 + .45 * sin(t * .31 + i * 1.9); if (ill) { if (f.stop === undefined) f.stop = d; d = f.stop; } else f.stop = undefined;   // one speed for all, with a drift, so nobody swims through a slower one
+        const a = this.way.at(d), b = this.way.at(d + .22), yaw = atan2(-(b[1] - a[1]), b[0] - a[0]); f.g.position.set(a[0], lerp(f.y + (f.layer === 'top' ? 0 : sin(t * .8 + i * 2) * .04), SAND + .05 + f.a.low * f.a.k, k), a[1]); f.g.rotation.set(f.layer === 'drift' ? 0 : k * .35, yaw, 0, 'YXZ');
+      });
       // The egg rocks a little near the end, then hatches.
       const e = this.egg, gone = st === 'done' ? ease(z / .5) : 0, near = st === 'focus' ? ease((p - .85) / .15) : 0; e.visible = gone < 1; e.position.copy(this.eggAt); e.scale.set(1 - gone + .001, 1.25 * (1 - gone) + .001, 1 - gone + .001); e.rotation.z = .15 + sin(t * 14) * .16 * near;
-      const b = this.baby, k = ease((z - .5) / 1.8), a = this.way.at(z * .4), n = this.way.at(z * .4 + .1); b.g.visible = st === 'done' && z > .3; b.g.scale.setScalar(.72 * clamp((z - .3) / .4) * 1.15 + .001); b.g.position.set(lerp(this.eggAt.x, a[0], k), lerp(this.eggAt.y, SAND + (WATER - SAND) * .7, k), lerp(this.eggAt.z, a[1], k)); b.g.rotation.y = atan2(-(n[1] - a[1]), n[0] - a[0]); b.tail.rotation.y = sin(t * 7) * .5;
+      const b = this.baby, k = ease((z - .5) / 1.8), a = this.way.at(z * .4), n = this.way.at(z * .4 + .1); b.g.visible = st === 'done' && z > .3; b.g.scale.setScalar(b.k * 1.3 * clamp((z - .3) / .4) + .001); b.g.position.set(lerp(this.eggAt.x, a[0], k), lerp(this.eggAt.y, SAND + (WATER - SAND) * .7, k), lerp(this.eggAt.z, a[1], k)); b.g.rotation.y = atan2(-(n[1] - a[1]), n[0] - a[0]); b.step(t * 7, t);
       for (let i = 0; i < 26; i++) { const h = (i * .618) % 1, g = (i * .7549) % 1, pop = i > 9, u = pop ? clamp((z - .15) / (1 + g)) : (h + t * (.1 + g * .06)) % 1, [ci, cj] = this.plan.cells[(i * 3) % this.plan.cells.length], r = pop ? (st === 'done' && u > 0 && u < 1 ? .06 + g * .08 : 0) : .045 + g * .04; M.makeScale(r, r, r).setPosition(pop ? this.eggAt.x + cos(i * 2.4) * u * .6 : ci * C + .42, pop ? min(WATER, this.eggAt.y + u * 1.5) : lerp(SAND, WATER - .06, u), pop ? this.eggAt.z + sin(i * 2.4) * u * .6 : cj * C - .42); this.bub.setMatrixAt(i, M); } this.bub.instanceMatrix.needsUpdate = true;
       this.ghost.visible = this.edit > .01; this.ghost.material.opacity = this.edit * (.72 + sin(t * 3) * .18);
     }
