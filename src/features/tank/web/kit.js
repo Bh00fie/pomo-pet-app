@@ -8,20 +8,13 @@ import * as T from 'three';
 
   const col = (c) => new T.Color(c);
 
-  let grainTex, spotTex;
+  let grainTex;
   function grain() {
     if (grainTex) return grainTex;
     const c = document.createElement('canvas'); c.width = c.height = 128; const x = c.getContext('2d'), d = x.createImageData(128, 128);
     let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
     for (let i = 0; i < d.data.length; i += 4) { const v = rnd(), g = v < .1 ? 196 : v > .92 ? 255 : 228 + rnd() * 20; d.data[i] = d.data[i + 1] = d.data[i + 2] = g; d.data[i + 3] = 255; }
     x.putImageData(d, 0, 0); grainTex = new T.CanvasTexture(c); grainTex.wrapS = grainTex.wrapT = T.RepeatWrapping; grainTex.colorSpace = T.SRGBColorSpace; grainTex.userData.shared = true; return grainTex;
-  }
-  function spots() {
-    if (spotTex) return spotTex;
-    const c = document.createElement('canvas'); c.width = 256; c.height = 128; const x = c.getContext('2d');
-    x.fillStyle = '#FFF6E6'; x.fillRect(0, 0, 256, 128); x.fillStyle = '#EE6A50';
-    [[20, 40, 11], [62, 78, 15], [98, 30, 9], [134, 62, 14], [176, 34, 12], [206, 84, 10], [240, 52, 13], [150, 100, 8], [40, 104, 8]].forEach(([a, b, r]) => { x.beginPath(); x.ellipse(a, b, r, r * .85, 0, 0, 7); x.fill(); });
-    spotTex = new T.CanvasTexture(c); spotTex.colorSpace = T.SRGBColorSpace; spotTex.userData.shared = true; return spotTex;
   }
 
   /* ---------- plants ---------- */
@@ -55,4 +48,4 @@ import * as T from 'three';
   }
 
 /** What every other file in this folder builds on. shape.js, creatures.js and friends.js add to it. */
-export const K = { buildPlant, grain, spots, sway, col, lerp, clamp, ease };
+export const K = { buildPlant, grain, sway, col, lerp, clamp, ease };

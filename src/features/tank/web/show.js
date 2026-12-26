@@ -2,21 +2,27 @@
    The app always sends the whole picture of what it wants (see protocol.ts), so a lost or repeated message does no harm. */
 import * as T from 'three';
 import { K } from './kit.js';
+import { startEgg } from './egg.js';
 import { Tank } from './tank.js';
 
 const { PI, min, max, abs, round, hypot } = Math;
+/* Where the tank stands on the screen. drop: how far below the middle, fit: how much of the height it may take.
+   'clock' leaves room for the clock above it, 'top' leaves the lower half to the panel of My aquarium. */
+const VIEWS = { clock: { drop: .1, fit: .5 }, top: { drop: -.235, fit: .36 } };
 
 export function startTank(canvas, send) {
   const R = new T.WebGLRenderer({ canvas, alpha: true, antialias: true, powerPreference: 'low-power' });
   R.shadowMap.enabled = true; R.shadowMap.type = T.PCFSoftShadowMap;
-  const eye = { turn: 0, tilt: 0, zoom: 1 };
-  let tank = null, want = null, squares = '', last = 0, drawn = 0, busyUntil = 0, held = false;
+  const eye = { turn: 0, tilt: 0, zoom: 1, ...VIEWS.clock };
+  let egg = null, hatching = null, move = 0, tank = null, want = null, squares = '', last = 0, drawn = 0, busyUntil = 0, held = false;
   const busy = (s) => { busyUntil = max(busyUntil, performance.now() + s * 1000); };
 
+  const fingers = new Map();
+
   function sync(next) {
-    const key = JSON.stringify(next.cells), first = !tank, still = next.motion < 1, was = want; want = next;
+    const key = JSON.stringify([next.cells, next.decor, !!next.place]), first = !tank, still = next.motion < 1, was = want; want = next;
     if (key !== squares) {
-      const old = tank; tank = new Tank(next.cells, eye); squares = key;
+      const old = tank; tank = new Tank(next.cells, eye, next.decor, next.place); squares = key;
       if (old) { for (const k of ['t', 'swim', 'murk', 'edit', 'dark', 'eggSize']) tank[k] = old[k]; old.close(); }
       else { tank.dark = +!!next.night; tank.eggSize = +!!next.egg; }
       tank.stock(next.animals, {}); if (old) tank.animals.forEach((f) => { const o = old.animals.get(f.id); if (o) f.ill = o.ill; });
@@ -25,7 +31,14 @@ export function startTank(canvas, send) {
       if (!same) tank.stock(next.animals, { fresh: next.fresh, merged: next.merged, still });
     }
     Object.assign(tank.want, { edit: !!next.edit, night: !!next.night, egg: !!next.egg, rock: !!next.rock }); tank.picked = next.picked || [];
-    if (first && next.tour && !still) eye.tour = 0;
+    if (first) { Object.assign(eye, VIEWS[next.view]); if (next.tour && !still) eye.tour = 0; }
+    if (was && was.view !== next.view) { move = still ? 0 : 1; if (still) Object.assign(eye, VIEWS[next.view]); }
+    if (next.hatch) {
+      if (!egg) egg = startEgg(R, (m) => send(m.type === 'hatched' ? { ...m, id: hatching } : m));
+      if (hatching !== next.hatch.id) { hatching = next.hatch.id; egg.lay(next.hatch.kind, next.hatch.age); }
+      if (next.hatch.open) egg.crackOpen();   // opened with a button, or before this page started again
+      egg.night(next.night); fingers.clear(); held = false;
+    } else hatching = null;
     if (next.edit && !(was && was.edit)) { eye.tilt = 0; eye.push = 0; eye.tour = undefined; eye.to = round(eye.turn / (2 * PI)) * 2 * PI; if (still) { eye.turn = eye.to; eye.to = undefined; } }
     busy(3.6);
   }
@@ -34,6 +47,8 @@ export function startTank(canvas, send) {
     const w = canvas.clientWidth, h = canvas.clientHeight, k = min(2, devicePixelRatio || 1);
     if (!tank || !w || !h) return;
     if (canvas.width !== round(w * k) || canvas.height !== round(h * k)) R.setSize(round(w * k), round(h * k), false);
+    if (hatching) { egg.draw(dt, w, h, want.motion ?? 1); return; }
+    if (move) { const to = VIEWS[want.view], k = 1 - Math.exp(-dt * 7); eye.drop += (to.drop - eye.drop) * k; eye.fit += (to.fit - eye.fit) * k; if (abs(to.drop - eye.drop) < .001) { Object.assign(eye, to); move = 0; } }
     tank.step(dt, want.motion ?? 1); R.render(tank.scene, tank.camera(w, h));
   }
 
@@ -41,15 +56,15 @@ export function startTank(canvas, send) {
   function frame(now) {
     if (!api.stop) requestAnimationFrame(frame);
     if (!want || want.paused || document.hidden) { last = now; return; }
-    const lively = held || eye.push || eye.tour !== undefined || eye.to !== undefined || now < busyUntil;
+    const lively = held || move || hatching || eye.push || eye.tour !== undefined || eye.to !== undefined || now < busyUntil;
     if (!lively && now - drawn < 31) return;
     drawn = now; const dt = min(.1, (now - last) / 1000 || 0); last = now; draw(dt);
   }
 
-  /* One finger turns it, two fingers zoom, a tap picks. */
-  const fingers = new Map(); let far = 0, speed = 0, when = 0, gap = 0;
+  /* One finger turns it, two fingers zoom, a tap picks. While there is an egg to open, a finger warms that instead. */
+  let far = 0, speed = 0, when = 0, gap = 0;
   const stop = () => { eye.tour = eye.to = undefined; eye.push = 0; };
-  canvas.addEventListener('pointerdown', (e) => { fingers.set(e.pointerId, [e.clientX, e.clientY]); try { canvas.setPointerCapture(e.pointerId); } catch { /* the finger is already gone */ } if (fingers.size === 1) far = speed = 0; gap = 0; held = true; });
+  canvas.addEventListener('pointerdown', (e) => { if (hatching) { egg.hold(true); return; } fingers.set(e.pointerId, [e.clientX, e.clientY]); try { canvas.setPointerCapture(e.pointerId); } catch { /* the finger is already gone */ } if (fingers.size === 1) far = speed = 0; gap = 0; held = true; });
   canvas.addEventListener('pointermove', (e) => {
     const a = fingers.get(e.pointerId); if (!a) return;
     const dx = e.clientX - a[0], dy = e.clientY - a[1]; fingers.set(e.pointerId, [e.clientX, e.clientY]);
@@ -59,6 +74,7 @@ export function startTank(canvas, send) {
     eye.turn -= dx * k; eye.tilt = min(.66, max(-.5, eye.tilt + dy * .004)); speed = speed * .6 - dx * k / dt * .4;
   });
   const lift = (e) => {
+    if (hatching) { egg.hold(false); return; }
     if (!fingers.delete(e.pointerId) || fingers.size) return;
     held = false; busy(.4);
     if (e.type !== 'pointerup' || !tank) return;
@@ -68,9 +84,11 @@ export function startTank(canvas, send) {
     else send({ type: 'animal', id: tank.animal(x, y, r.width, r.height) });
   };
   canvas.addEventListener('pointerup', lift); canvas.addEventListener('pointercancel', lift);
-  canvas.addEventListener('keydown', (e) => { const d = { ArrowLeft: 1, ArrowRight: -1 }[e.key]; if (!d) return; e.preventDefault(); const t = (eye.to ?? eye.turn) + d * PI / 8; stop(); eye.to = t; });
+  canvas.addEventListener('contextmenu', (e) => e.preventDefault());
+  canvas.addEventListener('keydown', (e) => { if (hatching) { if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); if (!e.repeat) egg.hold(true); } return; } const d = { ArrowLeft: 1, ArrowRight: -1 }[e.key]; if (!d) return; e.preventDefault(); const t = (eye.to ?? eye.turn) + d * PI / 8; stop(); eye.to = t; });
+  canvas.addEventListener('keyup', () => { if (hatching) egg.hold(false); });
 
-  const api = { sync, draw, eye, R, stop: false, K, tour() { stop(); eye.tilt = 0; eye.tour = 0; }, get tank() { return tank; }, get want() { return want; } };
+  const api = { sync, draw, eye, R, stop: false, K, tour() { stop(); eye.tilt = 0; eye.tour = 0; }, get tank() { return tank; }, get egg() { return egg; }, get want() { return want; } };
   requestAnimationFrame(frame);
   return api;
 }

@@ -47,15 +47,14 @@ describe('migrate', () => {
   });
 
   it('preserves other unlocked species and tanks, and never duplicates the starter', () => {
-    const result = migrate(
+    const result = migrations[1]!(
       v1State({
         entitlements: {
           unlockedSpeciesIds: ['starter', 'neon-guppy', STARTER_SPECIES_ID],
           unlockedTankIds: ['rectangular', 'bowl'],
         },
       }),
-      1,
-    );
+    ) as { entitlements: Record<string, unknown> };
 
     expect(result.entitlements.unlockedSpeciesIds).toEqual([STARTER_SPECIES_ID, 'neon-guppy']);
     expect(result.entitlements.unlockedTankIds).toEqual(['rectangular', 'bowl']);
@@ -69,7 +68,7 @@ describe('migrate', () => {
 
     const noEntitlements = migrate(v1State({ entitlements: undefined }), 1);
     expect(noEntitlements.entitlements.unlockedSpeciesIds).toEqual([STARTER_SPECIES_ID]);
-    expect(noEntitlements.entitlements.unlockedTankIds).toEqual(['rectangular']);
+    expect(noEntitlements.entitlements).not.toHaveProperty('unlockedTankIds');
   });
 
   it('leaves every other persisted slice untouched (except settings.reduceMotion and activeSpeciesId, migrated separately by steps 2 and 3)', () => {
@@ -299,7 +298,7 @@ describe('migrate — v4 -> v5, Fish.xp removed (post-M6a reward rearchitecture)
 
     expect(after.settings).toEqual({ ...before.settings, look: 'auto' });
     expect(after.stats).toEqual(before.stats);
-    expect(after.entitlements).toEqual(before.entitlements);
+    expect(after.entitlements).toEqual({ unlockedSpeciesIds: [STARTER_SPECIES_ID] });
     expect(after.onboardingCompletedAt).toBe(before.onboardingCompletedAt);
   });
 
@@ -336,20 +335,18 @@ const THREE_BY_TWO = [
   [0, 1], [1, 1], [2, 1],
 ];
 
-describe('migrate, v5 -> v6, the 3D tank', () => {
-  it('is the current version', () => {
-    expect(SCHEMA_VERSION).toBe(6);
-  });
+const step5 = (state: unknown) => migrations[5]!(state) as PersistedState;
 
+describe('migrate, v5 -> v6, the 3D tank', () => {
   it('adds an automatic look and the starting tank', () => {
-    const result = migrate(v5State(), 5);
+    const result = step5(v5State());
 
     expect(result.settings.look).toBe('auto');
     expect(result.tank).toEqual({ cells: THREE_BY_TWO });
   });
 
   it('leaves everything else as it was', () => {
-    const { settings, tank, ...rest } = migrate(v5State(), 5);
+    const { settings, tank, ...rest } = step5(v5State());
     const { settings: oldSettings, ...oldRest } = v5State();
 
     expect(rest).toEqual(oldRest);
@@ -358,10 +355,56 @@ describe('migrate, v5 -> v6, the 3D tank', () => {
   });
 
   it('does not crash on junk', () => {
-    expect(migrate(null, 5)).toBeNull();
-    expect(migrate('junk', 5)).toBe('junk');
-    expect(migrate(42, 5)).toBe(42);
-    expect(migrate({}, 5)).toEqual({ settings: { look: 'auto' }, tank: { cells: THREE_BY_TWO } });
-    expect(migrate({ settings: null, tank: 'junk' }, 5).tank).toEqual({ cells: THREE_BY_TWO });
+    expect(step5(null)).toBeNull();
+    expect(step5('junk')).toBe('junk');
+    expect(step5(42)).toBe(42);
+    expect(step5({})).toEqual({ settings: { look: 'auto' }, tank: { cells: THREE_BY_TWO } });
+    expect(step5({ settings: null, tank: 'junk' }).tank).toEqual({ cells: THREE_BY_TWO });
+  });
+});
+
+describe('migrate, v6 -> v7, eggs, points and decorations', () => {
+  const v6State = (): Record<string, unknown> => ({
+    ...v5State(),
+    fish: [
+      { id: 'a', speciesId: 'golden-koi', stage: 'elder', bornAt: 1, health: 'sick' },
+      { id: 'b', speciesId: 'reef-shark', stage: 'fry', bornAt: 2, health: 'healthy' },
+      { id: 'c', speciesId: 'coral-tetra', stage: 'juvenile', bornAt: 3, health: 'healthy' },
+    ],
+    tank: { cells: [[0, 0], [1, 0], [2, 0]] },
+  });
+
+  it('is the current version', () => {
+    expect(SCHEMA_VERSION).toBe(7);
+  });
+
+  it('starts earned at what the animals are worth, with no eggs, points or things', () => {
+    const result = migrate(v6State(), 6);
+
+    expect(result.earned).toBe(40); // 27, 10 and 3
+    expect(result.points).toBe(0);
+    expect(result.eggs).toEqual([]);
+    expect(result.tank).toEqual({ cells: [[0, 0], [1, 0], [2, 0]], decor: {}, spare: {} });
+    expect(result.entitlements).toEqual({ unlockedSpeciesIds: ['coral-tetra', 'golden-koi'] });
+    expect(result.fish).toEqual(v6State().fish);
+    expect(result.stats).toEqual(v6State().stats);
+  });
+
+  it('comes through all the way from v5', () => {
+    const result = migrate(v5State(), 5);
+
+    expect(result.earned).toBe(27);
+    expect(result.tank).toEqual({ cells: THREE_BY_TWO, decor: {}, spare: {} });
+    expect(result.settings.look).toBe('auto');
+  });
+
+  it('does not crash on junk', () => {
+    expect(migrate(null, 6)).toBeNull();
+    expect(migrate('junk', 6)).toBe('junk');
+    expect(migrate({ fish: [null, 'x'], tank: null }, 6)).toMatchObject({
+      fish: [],
+      earned: 0,
+      tank: { cells: THREE_BY_TWO },
+    });
   });
 });

@@ -1,18 +1,8 @@
-import type { IconName } from '@/ui/icons';
+/** The three places in the app. They are one screen with one tank, not three routes. */
+export type TabName = 'timer' | 'past' | 'aquarium';
 
-/** Route file name in `app/(tabs)`. */
-export type TabName = 'index' | 'stats' | 'shop' | 'settings';
-
-export interface TabDefinition {
-  name: TabName;
-  title: string;
-  icon: IconName;
-}
-
-/** The tabs, in bar order. The clock and the tank are one screen, so there is no separate Focus tab. */
-export const TABS: readonly TabDefinition[] = [
-  { name: 'index', title: 'Tank', icon: 'tank' },
-  { name: 'stats', title: 'Stats', icon: 'stats' },
-  { name: 'shop', title: 'Shop', icon: 'shop' },
-  { name: 'settings', title: 'Settings', icon: 'settings' },
+export const TABS: readonly { name: TabName; title: string }[] = [
+  { name: 'timer', title: 'Timer' },
+  { name: 'past', title: 'Past' },
+  { name: 'aquarium', title: 'My aquarium' },
 ];

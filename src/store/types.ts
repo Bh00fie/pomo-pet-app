@@ -1,9 +1,12 @@
 // `Fish` is the pet/zoo domain type (docs/PLAN.md M2) — defined once in `src/features/pet/model`
 // and re-exported here so the persisted shape and the domain model can never drift apart.
 import type { Fish, SpeciesId } from '@/features/pet/model';
+import type { Egg } from '@/features/pet/reward';
 import type { Cell } from '@/features/tank/plan';
+import type { Decor, SpareThings } from '@/features/tank/things';
 import type { LookPreference } from '@/theme/daylight';
 export type { Fish, FishHealth, SpeciesId } from '@/features/pet/model';
+export type { Egg } from '@/features/pet/reward';
 
 /**
  * User override of the OS "Reduce Motion" accessibility setting (M5). `'system'` defers to
@@ -45,10 +48,17 @@ export interface Stats {
 }
 
 export interface Entitlements {
-  /** Species unlocked via IAP. The starter species is always present. */
+  /** The kinds of animal you can hatch. The starter species is always one of them. */
   unlockedSpeciesIds: SpeciesId[];
-  /** Tank/container shapes unlocked via IAP — see docs/3D_AQUARIUM_REPORT.md. */
-  unlockedTankIds: string[];
+}
+
+export interface Tank {
+  /** The floor squares, in the order they were added. */
+  cells: Cell[];
+  /** What you bought and where it stands. */
+  decor: Decor;
+  /** Things you own that stand nowhere right now. */
+  spare: SpareThings;
 }
 
 /**
@@ -59,8 +69,13 @@ export interface PersistedState {
   fish: Fish[];
   settings: Settings;
   stats: Stats;
+  /** Eggs from finished sessions that are not opened yet, oldest first. */
+  eggs: Egg[];
+  /** What selling animals gave you and buying things did not take yet. */
+  points: number;
+  /** What everything you ever hatched was worth. It only goes up, and it decides the tank's size. */
+  earned: number;
   entitlements: Entitlements;
-  /** The shape of the tank: its floor squares, in the order they were added. */
-  tank: { cells: Cell[] };
+  tank: Tank;
   onboardingCompletedAt: number | null;
 }

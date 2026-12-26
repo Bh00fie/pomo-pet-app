@@ -164,7 +164,7 @@ describe('cureOneSickFish (docs/MVP.md feature 5 — "recovers on the next compl
 describe('applySessionReward — sick-fish recovery (docs/MVP.md feature 5)', () => {
   const idFactory = () => 'new-fish';
 
-  it('cures a sick fish as well as hatching, so the penalty loop is not one-way', () => {
+  it('cures a sick fish as well as laying an egg, so the penalty loop is not one-way', () => {
     const result = applySessionReward({
       fish: [fishAt('sickened', 1000, 'sick')],
       focusMs: 25 * MS_PER_MINUTE,
@@ -175,7 +175,8 @@ describe('applySessionReward — sick-fish recovery (docs/MVP.md feature 5)', ()
     });
 
     expect(result.curedFishId).toBe('sickened');
-    expect(result.fish).toHaveLength(2);
+    expect(result.fish).toHaveLength(1); // the new one is still in the egg
+    expect(result.egg.id).toBe('new-fish');
     expect(result.fish.find((f) => f.id === 'sickened')!.health).toBe('healthy');
   });
 
@@ -206,7 +207,7 @@ describe('applySessionReward — sick-fish recovery (docs/MVP.md feature 5)', ()
     expect(result.curedFishId).toBeNull();
   });
 
-  it('never cures the fish it just hatched — that one was already healthy', () => {
+  it('cures nobody when there is only the new egg', () => {
     const result = applySessionReward({
       fish: [],
       focusMs: 25 * MS_PER_MINUTE,
@@ -216,7 +217,7 @@ describe('applySessionReward — sick-fish recovery (docs/MVP.md feature 5)', ()
       ownedSpeciesIds: [STARTER_SPECIES_ID],
     });
     expect(result.curedFishId).toBeNull();
-    expect(result.hatchedFishId).toBe('new-fish');
+    expect(result.egg.id).toBe('new-fish');
   });
 
   it('a penalty followed by a completed session leaves the collection fully healthy again', () => {
@@ -240,7 +241,7 @@ describe('applySessionReward — sick-fish recovery (docs/MVP.md feature 5)', ()
 describe('applySessionReward — short session (below the threshold)', () => {
   const idFactory = () => 'new-fish';
 
-  it('hatches exactly one Fry of the active species, appended to the collection', () => {
+  it('lays one egg with a Fry of the active species in it', () => {
     const result = applySessionReward({
       fish: [],
       focusMs: 25 * MS_PER_MINUTE, // well under the 50-minute threshold
@@ -251,14 +252,11 @@ describe('applySessionReward — short session (below the threshold)', () => {
     });
 
     expect(result.length).toBe('short');
-    expect(result.speciesId).toBe(GOLDEN_KOI_SPECIES_ID);
-    expect(result.hatchedFishId).toBe('new-fish');
-    expect(result.fish).toEqual([
-      { id: 'new-fish', speciesId: GOLDEN_KOI_SPECIES_ID, stage: 'fry', bornAt: 1000, health: 'healthy' },
-    ]);
+    expect(result.egg).toEqual({ id: 'new-fish', speciesId: GOLDEN_KOI_SPECIES_ID, stage: 'fry', laidAt: 1000 });
+    expect(result.fish).toEqual([]);
   });
 
-  it('never grows an existing fish — it always appends a new one, even with fish already present', () => {
+  it('leaves the animals alone, even with some already present', () => {
     const existing: Fish = {
       id: 'existing',
       speciesId: STARTER_SPECIES_ID,
@@ -276,9 +274,9 @@ describe('applySessionReward — short session (below the threshold)', () => {
       ownedSpeciesIds: [STARTER_SPECIES_ID],
     });
 
-    expect(result.fish).toHaveLength(2);
+    expect(result.fish).toEqual([existing]);
     expect(result.fish[0]).toBe(existing); // untouched by reference
-    expect(result.fish[1].stage).toBe('fry');
+    expect(result.egg.stage).toBe('fry');
   });
 
   it('does not mutate the input fish array', () => {
@@ -296,7 +294,7 @@ describe('applySessionReward — short session (below the threshold)', () => {
 
   it('defaults to the starter species when activeSpeciesId is omitted', () => {
     const result = applySessionReward({ fish: [], focusMs: 10 * MS_PER_MINUTE, now: 0, idFactory });
-    expect(result.speciesId).toBe(STARTER_SPECIES_ID);
+    expect(result.egg.speciesId).toBe(STARTER_SPECIES_ID);
   });
 
   it('a session exactly one minute under the threshold is still short', () => {
@@ -309,7 +307,7 @@ describe('applySessionReward — short session (below the threshold)', () => {
       ownedSpeciesIds: [STARTER_SPECIES_ID],
     });
     expect(result.length).toBe('short');
-    expect(result.fish[0].stage).toBe('fry');
+    expect(result.egg.stage).toBe('fry');
   });
 });
 
@@ -317,7 +315,7 @@ describe('applySessionReward — long session (at/above the threshold)', () => {
   const idFactory = () => 'new-fish';
   const pool = [STARTER_SPECIES_ID, GOLDEN_KOI_SPECIES_ID, INDIGO_BETTA_SPECIES_ID];
 
-  it('hatches exactly one Juvenile, at exactly the threshold', () => {
+  it('lays a Juvenile egg at exactly the threshold', () => {
     const result = applySessionReward({
       fish: [],
       focusMs: REWARDS.longSessionThresholdMinutes * MS_PER_MINUTE,
@@ -328,8 +326,8 @@ describe('applySessionReward — long session (at/above the threshold)', () => {
     });
 
     expect(result.length).toBe('long');
-    expect(result.fish).toHaveLength(1);
-    expect(result.fish[0].stage).toBe('juvenile');
+    expect(result.fish).toEqual([]);
+    expect(result.egg.stage).toBe('juvenile');
   });
 
   it('draws the species from the owned pool, not necessarily the active species', () => {
@@ -343,8 +341,7 @@ describe('applySessionReward — long session (at/above the threshold)', () => {
       random: () => 0.4, // ...but the draw picks the middle of the pool instead
     });
 
-    expect(result.speciesId).toBe(GOLDEN_KOI_SPECIES_ID);
-    expect(result.fish[0].speciesId).toBe(GOLDEN_KOI_SPECIES_ID);
+    expect(result.egg.speciesId).toBe(GOLDEN_KOI_SPECIES_ID);
   });
 
   it('never picks a species outside ownedSpeciesIds, across many real-random calls', () => {
@@ -357,7 +354,7 @@ describe('applySessionReward — long session (at/above the threshold)', () => {
         activeSpeciesId: STARTER_SPECIES_ID,
         ownedSpeciesIds: pool,
       });
-      expect(pool).toContain(result.speciesId);
+      expect(pool).toContain(result.egg.speciesId);
     }
   });
 
@@ -371,7 +368,7 @@ describe('applySessionReward — long session (at/above the threshold)', () => {
           idFactory,
           activeSpeciesId: STARTER_SPECIES_ID,
           ownedSpeciesIds: pool,
-        }).speciesId,
+        }).egg.speciesId,
       ),
     );
     expect(seen.size).toBeGreaterThan(1);
@@ -389,7 +386,7 @@ describe('applySessionReward — long session (at/above the threshold)', () => {
       ownedSpeciesIds: [INDIGO_BETTA_SPECIES_ID], // only species owned, and it's not active
       random: () => 0,
     });
-    expect(result.speciesId).toBe(INDIGO_BETTA_SPECIES_ID);
+    expect(result.egg.speciesId).toBe(INDIGO_BETTA_SPECIES_ID);
   });
 
   it('does not mutate the input fish array', () => {

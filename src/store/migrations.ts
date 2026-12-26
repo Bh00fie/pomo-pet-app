@@ -1,6 +1,7 @@
 // Submodule import (not the `@/features/pet` barrel) — the barrel pulls in `useSessionReward`,
 // which imports the store, which imports this file. Same reason as in `useAppStore.ts`.
-import { STARTER_SPECIES_ID } from '@/features/pet/model';
+import { STARTER_SPECIES_ID, type Fish } from '@/features/pet/model';
+import { totalValue } from '@/features/pet/value';
 import { STARTER_CELLS } from '@/features/tank/plan';
 import type { PersistedState } from './types';
 
@@ -9,7 +10,7 @@ import type { PersistedState } from './types';
  * matching entry to `migrations`. Versioned from commit one on purpose (docs/PLAN.md M0) —
  * retrofitting migrations onto already-shipped user data is the expensive version of this problem.
  */
-export const SCHEMA_VERSION = 6;
+export const SCHEMA_VERSION = 7;
 
 /** The placeholder species id shipped in the v1 default `entitlements.unlockedSpeciesIds`. It
  *  never matched a real species — the species catalog did not exist until M2 — so any stored copy
@@ -35,7 +36,7 @@ export const migrations: Record<number, Migration> = {
    */
   1: (state) => {
     if (typeof state !== 'object' || state === null) return state;
-    const s = state as Partial<PersistedState>;
+    const s = state as { entitlements?: { unlockedSpeciesIds?: string[]; unlockedTankIds?: string[] } };
     const stored = Array.isArray(s.entitlements?.unlockedSpeciesIds)
       ? s.entitlements.unlockedSpeciesIds
       : [];
@@ -137,6 +138,29 @@ export const migrations: Record<number, Migration> = {
       ...s,
       settings: { ...((s.settings ?? {}) as Record<string, unknown>), look: 'auto' },
       tank: { cells: STARTER_CELLS.map((c) => [...c]) },
+    };
+  },
+
+  /**
+   * v6 → v7 (eggs, points and decorations). The size of the tank used to follow the animals you
+   * have. Now that you can sell them it follows everything you ever hatched, so that starts at what
+   * the animals are worth today, and nobody's tank becomes too big for its owner. Points start at
+   * zero for everybody. `unlockedTankIds` was never used.
+   */
+  6: (state) => {
+    if (typeof state !== 'object' || state === null) return state;
+    const s = state as Record<string, unknown>;
+    const { unlockedTankIds: _tanks, ...entitlements } = (s.entitlements ?? {}) as Record<string, unknown>;
+    const fish = Array.isArray(s.fish) ? (s.fish as Fish[]).filter((f) => typeof f === 'object' && f !== null) : [];
+    const tank = (s.tank ?? {}) as Record<string, unknown>;
+    return {
+      ...s,
+      fish,
+      entitlements,
+      eggs: [],
+      points: 0,
+      earned: totalValue(fish),
+      tank: { cells: Array.isArray(tank.cells) ? tank.cells : STARTER_CELLS.map((c) => [...c]), decor: {}, spare: {} },
     };
   },
 };

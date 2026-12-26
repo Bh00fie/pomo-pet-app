@@ -22,6 +22,7 @@ import type { TankWant } from '../protocol';
 import { TankView } from '../TankView';
 
 const want: TankWant = {
+  view: 'clock', hatch: null, decor: {}, place: false,
   cells: [[0, 0], [1, 0]], animals: [], edit: false, night: false, egg: true, rock: false, motion: 1,
   paused: false, picked: [], fresh: null, merged: null, tour: false,
 };
@@ -44,6 +45,10 @@ it('waits until the page is ready, then sends everything once', async () => {
   await view.rerender(<TankView want={{ ...want, night: true }} onMessage={onMessage} />);
   expect(mockInject).toHaveBeenCalledTimes(2);
   expect(mockInject.mock.calls[1][0]).toContain('"night":true');
+
+  const hatch = { id: 'egg-1', kind: 'clownfish', age: 'fry' as const, open: false };
+  await view.rerender(<TankView want={{ ...want, night: true, hatch }} onMessage={onMessage} />);
+  expect(mockInject.mock.calls[2][0]).toContain('"id":"egg-1"');
 });
 
 it.each([

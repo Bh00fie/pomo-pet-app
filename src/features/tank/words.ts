@@ -1,12 +1,11 @@
 /**
- * What the tank screen says. Kept away from the component so the rules for who is unwell, what you
- * can merge and what the next square costs can be tested without drawing anything.
+ * What the screens say about the tank. Kept away from the components so the rules for who is unwell
+ * and what the next square costs can be tested without drawing anything.
  */
-import { GROWTH, MAX_ANIMALS_SHOWN } from '@/config';
-import { getSpecies, nextStage, type Fish, type SpeciesId } from '@/features/pet/model';
-import { fullName, STAGE_LABELS, withArticle } from '@/features/pet/names';
+import { MAX_ANIMALS_SHOWN } from '@/config';
+import { getSpecies, type Fish, type SpeciesId } from '@/features/pet/model';
+import { fullName, withArticle } from '@/features/pet/names';
 import { classifySessionLength } from '@/features/pet/reward';
-import type { Pick } from '@/features/pet/trio';
 import type { SquareProblem } from './plan';
 import type { TankAnimal } from './protocol';
 
@@ -21,19 +20,9 @@ export function hatchPreview(workMinutes: number, speciesId: SpeciesId): string 
 /** Who is unwell, and how to fix it. */
 export function unwellMessage(fish: readonly Fish[]): string {
   const sick = fish.filter((f) => f.health === 'sick');
-  if (sick.length === 0) return 'Nothing hatched this time.';
+  if (sick.length === 0) return 'No egg this time.';
   const who = sick.length === 1 ? `Your ${getSpecies(sick[0]!.speciesId).name} is unwell.` : `${sick.length} of your animals are unwell.`;
   return `${who} Finish a session and ${sick.length === 1 ? 'it' : 'one of them'} gets better.`;
-}
-
-/** The two lines shown after tapping an animal. */
-export function pickMessage(pick: Pick): { title: string; body: string } {
-  const title = fullName(pick.fish);
-  if (pick.grown) return { title, body: 'Full grown.' };
-  const next = STAGE_LABELS[nextStage(pick.fish.stage)!];
-  if (pick.ready) return { title, body: `You have ${GROWTH.fishPerMerge}. Merge them into one ${next}.` };
-  const more = GROWTH.fishPerMerge - pick.ids.length;
-  return { title, body: `${more} more like this and they can merge into one ${next}.` };
 }
 
 export function squareMessage(spare: number, toNext: number | null): string {

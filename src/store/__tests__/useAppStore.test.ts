@@ -16,9 +16,19 @@ beforeEach(() => {
   useAppStore.getState().resetAll();
 });
 
+/** A finished session, with its egg opened at once. */
+function finish(focusMs: number, now: number) {
+  useAppStore.getState().awardSessionCompletion(focusMs, now);
+  return useAppStore.getState().openEgg(now);
+}
+
+/** Owns these kinds as well as the starter, without paying for them. */
+const own = (...ids: string[]) =>
+  useAppStore.setState({ entitlements: { unlockedSpeciesIds: [STARTER_SPECIES_ID, ...ids] } });
+
 describe('awardSessionCompletion — short session hatches a Fry', () => {
   it('hatches a starter Fry on the first completed short session', () => {
-    useAppStore.getState().awardSessionCompletion(SHORT_SESSION_MS, 1_700_000_000_000);
+    finish(SHORT_SESSION_MS, 1_700_000_000_000);
 
     const { fish } = useAppStore.getState();
     expect(fish).toHaveLength(1);
@@ -28,10 +38,10 @@ describe('awardSessionCompletion — short session hatches a Fry', () => {
   });
 
   it('hatches a second, separate Fry on a later short session rather than growing the first', () => {
-    useAppStore.getState().awardSessionCompletion(SHORT_SESSION_MS, 1_700_000_000_000);
+    finish(SHORT_SESSION_MS, 1_700_000_000_000);
     const firstId = useAppStore.getState().fish[0].id;
 
-    useAppStore.getState().awardSessionCompletion(SHORT_SESSION_MS, 1_700_000_100_000);
+    finish(SHORT_SESSION_MS, 1_700_000_100_000);
 
     const { fish } = useAppStore.getState();
     expect(fish).toHaveLength(2);
@@ -40,20 +50,20 @@ describe('awardSessionCompletion — short session hatches a Fry', () => {
   });
 
   it('assigns distinct ids to fish hatched in separate sessions', () => {
-    useAppStore.getState().awardSessionCompletion(SHORT_SESSION_MS, 1);
+    finish(SHORT_SESSION_MS, 1);
     const firstId = useAppStore.getState().fish[0].id;
     useAppStore.setState({ fish: [] });
-    useAppStore.getState().awardSessionCompletion(SHORT_SESSION_MS, 2);
+    finish(SHORT_SESSION_MS, 2);
     const secondId = useAppStore.getState().fish[0].id;
 
     expect(firstId).not.toBe(secondId);
   });
 
   it('hatches the user’s chosen active species once it is unlocked and selected', () => {
-    useAppStore.getState().unlockSpecies(GOLDEN_KOI_SPECIES_ID);
+    own(GOLDEN_KOI_SPECIES_ID);
     useAppStore.getState().setActiveSpecies(GOLDEN_KOI_SPECIES_ID);
 
-    useAppStore.getState().awardSessionCompletion(SHORT_SESSION_MS, 1_700_000_000_000);
+    finish(SHORT_SESSION_MS, 1_700_000_000_000);
 
     expect(useAppStore.getState().fish[0].speciesId).toBe(GOLDEN_KOI_SPECIES_ID);
   });
@@ -64,7 +74,7 @@ describe('awardSessionCompletion — short session hatches a Fry', () => {
     useAppStore.setState((s) => ({ settings: { ...s.settings, activeSpeciesId: GOLDEN_KOI_SPECIES_ID } }));
     expect(useAppStore.getState().entitlements.unlockedSpeciesIds).not.toContain(GOLDEN_KOI_SPECIES_ID);
 
-    useAppStore.getState().awardSessionCompletion(SHORT_SESSION_MS, 1_700_000_000_000);
+    finish(SHORT_SESSION_MS, 1_700_000_000_000);
 
     expect(useAppStore.getState().fish[0].speciesId).toBe(STARTER_SPECIES_ID);
   });
@@ -72,7 +82,7 @@ describe('awardSessionCompletion — short session hatches a Fry', () => {
 
 describe('awardSessionCompletion — long session hatches a Juvenile from the owned pool', () => {
   it('hatches a Juvenile at exactly the threshold', () => {
-    useAppStore.getState().awardSessionCompletion(LONG_SESSION_MS, 1_700_000_000_000);
+    finish(LONG_SESSION_MS, 1_700_000_000_000);
 
     const { fish } = useAppStore.getState();
     expect(fish).toHaveLength(1);
@@ -80,14 +90,13 @@ describe('awardSessionCompletion — long session hatches a Juvenile from the ow
   });
 
   it('draws the species from every owned species, not just the active one', () => {
-    useAppStore.getState().unlockSpecies(GOLDEN_KOI_SPECIES_ID);
-    useAppStore.getState().unlockSpecies(INDIGO_BETTA_SPECIES_ID);
+    own(GOLDEN_KOI_SPECIES_ID, INDIGO_BETTA_SPECIES_ID);
     // Active species stays the starter — the long-session draw must not be limited to it.
     const owned = useAppStore.getState().entitlements.unlockedSpeciesIds;
 
     for (let i = 0; i < 30; i += 1) {
       useAppStore.setState({ fish: [] });
-      useAppStore.getState().awardSessionCompletion(LONG_SESSION_MS, 1_700_000_000_000 + i);
+      finish(LONG_SESSION_MS, 1_700_000_000_000 + i);
       expect(owned).toContain(useAppStore.getState().fish[0].speciesId);
     }
   });
@@ -95,7 +104,7 @@ describe('awardSessionCompletion — long session hatches a Juvenile from the ow
   it('never touches an existing fish — it always appends', () => {
     useAppStore.setState({ fish: [createFish(STARTER_SPECIES_ID, 0, 'existing')] });
 
-    useAppStore.getState().awardSessionCompletion(LONG_SESSION_MS, 1_700_000_000_000);
+    finish(LONG_SESSION_MS, 1_700_000_000_000);
 
     const { fish } = useAppStore.getState();
     expect(fish).toHaveLength(2);
@@ -154,7 +163,7 @@ describe('penalizeAbandonedSession (docs/PLAN.md M4, updated for the reward rear
   });
 
   it('sickens the most recently hatched fish', () => {
-    useAppStore.getState().awardSessionCompletion(SHORT_SESSION_MS, 1_700_000_000_000);
+    finish(SHORT_SESSION_MS, 1_700_000_000_000);
     const fishId = useAppStore.getState().fish[0].id;
 
     useAppStore.getState().penalizeAbandonedSession(1_700_000_100_000);
@@ -178,12 +187,12 @@ describe('penalizeAbandonedSession (docs/PLAN.md M4, updated for the reward rear
 
 describe('sick-fish recovery through the store (docs/MVP.md feature 5)', () => {
   it('a completed session heals the fish the previous abandon sickened, and hatches a new one', () => {
-    useAppStore.getState().awardSessionCompletion(SHORT_SESSION_MS, 1_700_000_000_000);
+    finish(SHORT_SESSION_MS, 1_700_000_000_000);
     const sickenedId = useAppStore.getState().fish[0].id;
     useAppStore.getState().penalizeAbandonedSession(1_700_000_100_000);
     expect(useAppStore.getState().fish.find((f) => f.id === sickenedId)?.health).toBe('sick');
 
-    useAppStore.getState().awardSessionCompletion(SHORT_SESSION_MS, 1_700_000_200_000);
+    finish(SHORT_SESSION_MS, 1_700_000_200_000);
 
     const { fish } = useAppStore.getState();
     expect(fish).toHaveLength(2);
@@ -198,7 +207,7 @@ describe('sick-fish recovery through the store (docs/MVP.md feature 5)', () => {
       ],
     });
 
-    useAppStore.getState().awardSessionCompletion(SHORT_SESSION_MS, 1_700_000_000_000);
+    finish(SHORT_SESSION_MS, 1_700_000_000_000);
 
     const { fish } = useAppStore.getState();
     expect(fish.find((f) => f.id === 'new-sick')?.health).toBe('healthy');
@@ -219,7 +228,7 @@ describe('sick-fish recovery through the store (docs/MVP.md feature 5)', () => {
 
 describe('recordManualAbandon (M5-review fix)', () => {
   it('increments abandonedSessions without touching fish health, unlike the auto-abandon path', () => {
-    useAppStore.getState().awardSessionCompletion(SHORT_SESSION_MS, 1_700_000_000_000);
+    finish(SHORT_SESSION_MS, 1_700_000_000_000);
     const fishId = useAppStore.getState().fish[0].id;
 
     useAppStore.getState().recordManualAbandon();
@@ -229,7 +238,7 @@ describe('recordManualAbandon (M5-review fix)', () => {
   });
 
   it('touches no other stat', () => {
-    useAppStore.getState().awardSessionCompletion(SHORT_SESSION_MS, 1_700_000_000_000);
+    finish(SHORT_SESSION_MS, 1_700_000_000_000);
     const before = useAppStore.getState().stats;
 
     useAppStore.getState().recordManualAbandon();
@@ -241,55 +250,18 @@ describe('recordManualAbandon (M5-review fix)', () => {
   });
 });
 
-describe('unlockSpecies / syncUnlockedSpeciesIds / setActiveSpecies (docs/PLAN.md M6a)', () => {
-  it('unlockSpecies adds a species that is not yet owned', () => {
-    expect(useAppStore.getState().entitlements.unlockedSpeciesIds).toEqual([STARTER_SPECIES_ID]);
-
-    useAppStore.getState().unlockSpecies(GOLDEN_KOI_SPECIES_ID);
-
-    expect(useAppStore.getState().entitlements.unlockedSpeciesIds).toEqual([
-      STARTER_SPECIES_ID,
-      GOLDEN_KOI_SPECIES_ID,
-    ]);
-  });
-
-  it('unlockSpecies is idempotent — a duplicate call is a true no-op, not just a de-duplicated result', () => {
-    useAppStore.getState().unlockSpecies(GOLDEN_KOI_SPECIES_ID);
-    const before = useAppStore.getState().entitlements;
-
-    useAppStore.getState().unlockSpecies(GOLDEN_KOI_SPECIES_ID);
-
-    // Same object reference — confirms the second call skipped `set` entirely rather than
-    // producing an equal-but-new object.
-    expect(useAppStore.getState().entitlements).toBe(before);
-  });
-
-  it('setActiveSpecies switches the species new fry hatch as, once the species is owned', () => {
-    useAppStore.getState().unlockSpecies(GOLDEN_KOI_SPECIES_ID);
+describe('setActiveSpecies (docs/PLAN.md M6a)', () => {
+  it('switches the species new fry hatch as, once the species is owned', () => {
+    own(GOLDEN_KOI_SPECIES_ID);
     useAppStore.getState().setActiveSpecies(GOLDEN_KOI_SPECIES_ID);
 
     expect(useAppStore.getState().settings.activeSpeciesId).toBe(GOLDEN_KOI_SPECIES_ID);
   });
 
-  it('setActiveSpecies refuses to select a species the user does not own', () => {
-    useAppStore.getState().setActiveSpecies(GOLDEN_KOI_SPECIES_ID); // never unlocked
+  it('refuses to select a species the user does not own', () => {
+    useAppStore.getState().setActiveSpecies(GOLDEN_KOI_SPECIES_ID); // never bought
 
     expect(useAppStore.getState().settings.activeSpeciesId).toBe(STARTER_SPECIES_ID);
-  });
-
-  it('syncUnlockedSpeciesIds unions a restore result with what is already unlocked, never removing anything', () => {
-    useAppStore.getState().unlockSpecies(GOLDEN_KOI_SPECIES_ID);
-
-    useAppStore.getState().syncUnlockedSpeciesIds([INDIGO_BETTA_SPECIES_ID]);
-
-    expect(useAppStore.getState().entitlements.unlockedSpeciesIds.sort()).toEqual(
-      [STARTER_SPECIES_ID, GOLDEN_KOI_SPECIES_ID, INDIGO_BETTA_SPECIES_ID].sort(),
-    );
-  });
-
-  it('syncUnlockedSpeciesIds always guarantees the starter species even from an empty restore result', () => {
-    useAppStore.getState().syncUnlockedSpeciesIds([]);
-    expect(useAppStore.getState().entitlements.unlockedSpeciesIds).toContain(STARTER_SPECIES_ID);
   });
 });
 
@@ -361,7 +333,7 @@ describe('debug actions (post-M6a review, updated for the reward rearchitecture)
     });
 
     it('hatches the resolved active species once it is unlocked and selected', () => {
-      useAppStore.getState().unlockSpecies(GOLDEN_KOI_SPECIES_ID);
+      own(GOLDEN_KOI_SPECIES_ID);
       useAppStore.getState().setActiveSpecies(GOLDEN_KOI_SPECIES_ID);
 
       useAppStore.getState().debugHatchFry(1_700_000_000_000);
@@ -421,8 +393,7 @@ describe('debug actions (post-M6a review, updated for the reward rearchitecture)
     });
 
     it('draws from every owned species, not just the active one', () => {
-      useAppStore.getState().unlockSpecies(GOLDEN_KOI_SPECIES_ID);
-      useAppStore.getState().unlockSpecies(INDIGO_BETTA_SPECIES_ID);
+      own(GOLDEN_KOI_SPECIES_ID, INDIGO_BETTA_SPECIES_ID);
       // Active species stays the starter throughout.
       const owned = useAppStore.getState().entitlements.unlockedSpeciesIds;
 
@@ -473,8 +444,8 @@ describe('the tank', () => {
     expect(useAppStore.getState().tank.cells).toEqual(START);
   });
 
-  it('allows one more square once the animals are worth two', () => {
-    useAppStore.setState({ fish: [fry('a'), fry('b')] });
+  it('allows one more square once two have been earned', () => {
+    useAppStore.setState({ earned: 2 });
 
     expect(useAppStore.getState().toggleTankSquare([3, 0]).ok).toBe(true);
     expect(useAppStore.getState().tank.cells).toEqual([...START, [3, 0]]);
@@ -501,14 +472,15 @@ describe('the tank', () => {
     expect(useAppStore.getState().lastMerge).toBeNull();
   });
 
-  it('saves the tank but not the last merge', () => {
-    useAppStore.setState({ fish: [fry('a'), fry('b'), fry('c')] });
+  it('saves eggs, points and earned, but not the last merge or sale', () => {
+    useAppStore.setState({ fish: [fry('a'), fry('b'), fry('c'), fry('d')] });
+    useAppStore.getState().sellFish('d');
     useAppStore.getState().mergeFish(['a', 'b', 'c'], 1_700_000_000_000);
 
     const saved = useAppStore.persist.getOptions().partialize!(useAppStore.getState()) as object;
 
     expect(Object.keys(saved).sort()).toEqual(
-      ['entitlements', 'fish', 'onboardingCompletedAt', 'settings', 'stats', 'tank'],
+      ['earned', 'eggs', 'entitlements', 'fish', 'onboardingCompletedAt', 'points', 'settings', 'stats', 'tank'],
     );
   });
 
@@ -521,5 +493,228 @@ describe('the tank', () => {
 
     expect(useAppStore.getState().tank.cells).toEqual(START);
     expect(useAppStore.getState().lastMerge).toBeNull();
+  });
+});
+
+const animal = (id: string, bornAt = 0, more: Partial<Fish> = {}): Fish => ({
+  ...createFish(STARTER_SPECIES_ID, bornAt, id),
+  ...more,
+});
+const ids = () => useAppStore.getState().fish.map((f) => f.id);
+
+describe('eggs', () => {
+  it('a finished session lays an egg and adds no animal and nothing earned', () => {
+    useAppStore.getState().awardSessionCompletion(SHORT_SESSION_MS, 1000);
+
+    const { fish, eggs, earned } = useAppStore.getState();
+    expect(fish).toEqual([]);
+    expect(eggs).toEqual([{ id: expect.any(String), speciesId: 'coral-tetra', stage: 'fry', laidAt: 1000 }]);
+    expect(earned).toBe(0);
+  });
+
+  it('opens the oldest egg first, with the egg id and born at the moment of opening', () => {
+    useAppStore.setState({
+      eggs: [
+        { id: 'first', speciesId: 'reef-shark', stage: 'juvenile', laidAt: 1 },
+        { id: 'second', speciesId: STARTER_SPECIES_ID, stage: 'fry', laidAt: 2 },
+      ],
+      earned: 5,
+    });
+
+    const hatched = useAppStore.getState().openEgg(9000);
+
+    const born = { id: 'first', speciesId: 'reef-shark', stage: 'juvenile', bornAt: 9000, health: 'healthy' };
+    expect(hatched).toEqual(born);
+    expect(useAppStore.getState().fish).toEqual([born]);
+    expect(useAppStore.getState().eggs.map((e) => e.id)).toEqual(['second']);
+    expect(useAppStore.getState().earned).toBe(35); // 5 and a shark Juvenile, 30
+  });
+
+  it('does nothing the second time when there was one egg', () => {
+    useAppStore.getState().awardSessionCompletion(SHORT_SESSION_MS, 1000);
+    useAppStore.getState().openEgg(2000);
+    const before = useAppStore.getState();
+
+    expect(useAppStore.getState().openEgg(2000)).toBeNull();
+    expect(useAppStore.getState()).toBe(before);
+    expect(before.fish).toHaveLength(1);
+    expect(before.earned).toBe(1);
+  });
+
+  it('cures when the session ends, before any egg is opened', () => {
+    useAppStore.setState({ fish: [animal('ill', 0, { health: 'sick' })] });
+
+    useAppStore.getState().awardSessionCompletion(SHORT_SESSION_MS, 1000);
+
+    expect(useAppStore.getState().fish).toEqual([animal('ill')]);
+  });
+
+  it('does not cure when an egg is opened', () => {
+    useAppStore.setState({
+      fish: [animal('ill', 0, { health: 'sick' })],
+      eggs: [{ id: 'egg', speciesId: STARTER_SPECIES_ID, stage: 'fry', laidAt: 1 }],
+    });
+
+    useAppStore.getState().openEgg(1000);
+
+    expect(useAppStore.getState().fish.find((f) => f.id === 'ill')?.health).toBe('sick');
+  });
+
+  it('a debug egg cures nobody and counts in no stats, but what comes out is earned', () => {
+    useAppStore.setState({ fish: [animal('ill', 0, { health: 'sick' })] });
+    const stats = useAppStore.getState().stats;
+
+    useAppStore.getState().debugLayEgg(1000);
+    expect(useAppStore.getState().eggs).toHaveLength(1);
+    useAppStore.getState().openEgg(2000);
+
+    expect(useAppStore.getState().stats).toEqual(stats);
+    expect(useAppStore.getState().fish.find((f) => f.id === 'ill')?.health).toBe('sick');
+    expect(useAppStore.getState().earned).toBe(1);
+  });
+
+  it('counts debug hatches as earned too', () => {
+    useAppStore.getState().debugHatchFry(1);
+    expect(useAppStore.getState().earned).toBe(1);
+    useAppStore.getState().debugHatchJuvenile(2);
+    expect(useAppStore.getState().earned).toBe(4);
+  });
+});
+
+describe('selling', () => {
+  it('takes the animal away and pays what it is worth', () => {
+    useAppStore.setState({ fish: [animal('a'), animal('s', 1, { speciesId: 'reef-shark' })], points: 2, earned: 11 });
+
+    expect(useAppStore.getState().sellFish('s')).toMatchObject({ ok: true, value: 10 });
+
+    expect(ids()).toEqual(['a']);
+    expect(useAppStore.getState().points).toBe(12);
+    expect(useAppStore.getState().earned).toBe(11);
+  });
+
+  it('refuses an unwell animal and changes nothing', () => {
+    useAppStore.setState({ fish: [animal('ill', 0, { health: 'sick' })] });
+    const before = useAppStore.getState();
+
+    expect(before.sellFish('ill')).toEqual({ ok: false, reason: 'unwell' });
+    expect(useAppStore.getState()).toBe(before);
+  });
+
+  it('never makes the tank smaller, and neither does merging', () => {
+    useAppStore.setState({ fish: [animal('a'), animal('b'), animal('c'), animal('d'), animal('e')], earned: 5 });
+    useAppStore.getState().mergeFish(['a', 'b', 'c'], 1000);
+    for (const id of ids()) useAppStore.getState().sellFish(id);
+
+    expect(ids()).toEqual([]);
+    expect(useAppStore.getState().earned).toBe(5);
+    // 5 earned is two extra squares.
+    expect(useAppStore.getState().toggleTankSquare([3, 0]).ok).toBe(true);
+    expect(useAppStore.getState().toggleTankSquare([3, 1]).ok).toBe(true);
+    expect(useAppStore.getState().tank.cells).toHaveLength(8);
+  });
+
+  it('can be undone once, and the animal goes back in order of birth', () => {
+    useAppStore.setState({ fish: [animal('a', 1), animal('b', 2), animal('c', 3)], points: 4 });
+    useAppStore.getState().sellFish('b');
+
+    expect(useAppStore.getState().undoSale()).toBe(true);
+    expect(ids()).toEqual(['a', 'b', 'c']);
+    expect(useAppStore.getState().points).toBe(4);
+
+    expect(useAppStore.getState().undoSale()).toBe(false);
+    expect(ids()).toEqual(['a', 'b', 'c']);
+    expect(useAppStore.getState().points).toBe(4);
+  });
+
+  it('cannot be undone when the points are no longer there', () => {
+    useAppStore.setState({ fish: [animal('s', 0, { speciesId: 'reef-shark' })] });
+    useAppStore.getState().sellFish('s');
+    useAppStore.setState({ points: 9 });
+
+    expect(useAppStore.getState().undoSale()).toBe(false);
+    expect(ids()).toEqual([]);
+    expect(useAppStore.getState().points).toBe(9);
+  });
+
+  // Plenty of points are left in both, so only having spent some can refuse the undo.
+  it.each([
+    ['a kind', () => useAppStore.getState().buySpecies(GOLDEN_KOI_SPECIES_ID)],
+    ['a thing', () => useAppStore.getState().placeThing('coral', [0, 0])],
+  ])('cannot be undone after buying %s', (_name, buy) => {
+    useAppStore.setState({ fish: [animal('a')], points: 100 });
+    useAppStore.getState().sellFish('a');
+    expect(buy()).toEqual({ ok: true });
+    const points = useAppStore.getState().points;
+
+    expect(useAppStore.getState().undoSale()).toBe(false);
+    expect(ids()).toEqual([]);
+    expect(useAppStore.getState().points).toBe(points);
+  });
+});
+
+describe('buying', () => {
+  it('pays once for a double tap, and the new kind hatches next', () => {
+    useAppStore.setState({ points: 100 });
+
+    const first = useAppStore.getState().buySpecies(GOLDEN_KOI_SPECIES_ID);
+    const second = useAppStore.getState().buySpecies(GOLDEN_KOI_SPECIES_ID);
+
+    expect(first).toEqual({ ok: true });
+    expect(second).toEqual({ ok: false, reason: 'already-yours' });
+    const { points, entitlements, settings } = useAppStore.getState();
+    expect(points).toBe(70);
+    expect(entitlements.unlockedSpeciesIds).toEqual(['coral-tetra', 'golden-koi']);
+    expect(settings.activeSpeciesId).toBe('golden-koi');
+  });
+
+  it('says how many points are missing and changes nothing', () => {
+    useAppStore.setState({ points: 29 });
+    const before = useAppStore.getState();
+
+    expect(before.buySpecies(GOLDEN_KOI_SPECIES_ID)).toEqual({ ok: false, reason: 'too-dear', missing: 1 });
+    expect(useAppStore.getState()).toBe(before);
+  });
+
+  it('refuses a kind that is not in the catalog', () => {
+    useAppStore.setState({ points: 100 });
+
+    expect(useAppStore.getState().buySpecies('snake').ok).toBe(false);
+    expect(useAppStore.getState().points).toBe(100);
+    expect(useAppStore.getState().entitlements.unlockedSpeciesIds).toEqual(['coral-tetra']);
+  });
+
+  it('pays once for a double tap on a thing', () => {
+    useAppStore.setState({ points: 20 });
+
+    useAppStore.getState().placeThing('pot', [1, 0]);
+    expect(useAppStore.getState().placeThing('pot', [1, 0])).toEqual({ ok: false, reason: 'already-yours' });
+
+    expect(useAppStore.getState().points).toBe(8);
+    expect(useAppStore.getState().tank.decor).toEqual({ '1,0': 'pot' });
+  });
+
+  it('keeps what you replace, and puts a spare one down for free', () => {
+    useAppStore.setState({ points: 8 });
+    useAppStore.getState().placeThing('coral', [0, 0]);
+    useAppStore.getState().placeThing('star', [0, 0]);
+    expect(useAppStore.getState().tank).toMatchObject({ decor: { '0,0': 'star' }, spare: { coral: 1 } });
+    expect(useAppStore.getState().points).toBe(0);
+
+    expect(useAppStore.getState().placeThing('coral', [1, 0])).toEqual({ ok: true });
+    expect(useAppStore.getState().tank.decor).toEqual({ '0,0': 'star', '1,0': 'coral' });
+    expect(useAppStore.getState().tank.spare).toEqual({});
+    expect(useAppStore.getState().points).toBe(0);
+  });
+
+  it('gives back the thing on a square that is taken away', () => {
+    useAppStore.setState({ points: 10 });
+    useAppStore.getState().placeThing('coral', [2, 1]);
+    useAppStore.getState().placeThing('star', [0, 0]);
+
+    expect(useAppStore.getState().toggleTankSquare([2, 1]).ok).toBe(true);
+
+    expect(useAppStore.getState().tank.decor).toEqual({ '0,0': 'star' });
+    expect(useAppStore.getState().tank.spare).toEqual({ coral: 1 });
+    expect(useAppStore.getState().points).toBe(2);
   });
 });

@@ -31,7 +31,7 @@ export const NOTIFICATIONS = {
   sessionEndCategory: 'session-end',
   focus: {
     title: 'Focus session complete',
-    body: 'Nice work. A new animal hatched. Time for a break.',
+    body: 'Nice work. Your egg is ready to open.',
   },
   break: {
     title: 'Break over',
@@ -68,40 +68,11 @@ export const REWARDS = {
   longSessionThresholdMinutes: 50,
 } as const;
 
+/** Everything costs points, and you get points by selling animals. See `src/features/shop/shop.ts`. */
 export const SHOP = {
-  /**
-   * USD prices for species sold in the shop (docs/PLAN.md M6a), keyed by species id
-   * (`src/features/pet/model.ts`). Kept here rather than on the `Species` record itself, per
-   * this file's "no magic numbers in components" rule and to sit alongside every other tunable.
-   * The starter species is always unlocked and deliberately has no entry — `model.test.ts` pins
-   * that every *other* id in `SPECIES` has one here, so a species can never ship unsellable by
-   * omission.
-   */
-  speciesPriceUsd: {
-    'golden-koi': 1.99,
-    'indigo-betta': 2.99,
-    'reef-shark': 4.49,
-    clownfish: 3.99,
-    seahorse: 1.99,
-    crab: 1.99,
-    axolotl: 2.99,
-    puffer: 2.99,
-    angler: 2.99,
-    jellyfish: 2.99,
-    octopus: 3.99,
-    turtle: 3.99,
-    stingray: 3.99,
-    whale: 4.99,
-  } as Record<string, number>,
-  /** Chance (0..1) a mock purchase fails on its own, so the shop UI has to render a real failure
-   *  path rather than only ever observing success — see `MockEntitlementProvider`. */
-  mockPurchaseFailureRate: 0.1,
-  /** Simulated store round-trip, ms, for a mock purchase — long enough that a genuine loading
-   *  state is observable rather than reading as instant. */
-  mockPurchaseDelayMs: 900,
-  /** Simulated round-trip for restore, ms — shorter than a purchase since there is nothing to
-   *  charge, only to re-fetch. */
-  mockRestoreDelayMs: 300,
+  /** A new kind of animal costs this many times what a Fry of it is worth. */
+  speciesPriceFactor: 10,
+  thingPrice: { coral: 5, amber: 5, tall: 4, weed: 3, star: 3, pot: 12 },
 } as const;
 
 export const STAGES = ['fry', 'juvenile', 'elder'] as const;

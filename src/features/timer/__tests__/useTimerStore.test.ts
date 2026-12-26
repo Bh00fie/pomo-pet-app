@@ -144,7 +144,8 @@ describe('reset / abandon / tick', () => {
     // call that give-up stays exempt from the fish-health penalty must be unaffected — sickening
     // a fish is still exclusively the auto-abandon path's (`penalizeAbandonedSession`) job.
     useAppStore.getState().resetAll();
-    useAppStore.getState().awardSessionCompletion(MINUTE, NOW - MINUTE); // seed one healthy fish
+    useAppStore.getState().awardSessionCompletion(MINUTE, NOW - MINUTE);
+    useAppStore.getState().openEgg(NOW - MINUTE); // seed one healthy fish
     const fishId = useAppStore.getState().fish[0].id;
     expect(useAppStore.getState().stats.abandonedSessions).toBe(0);
 

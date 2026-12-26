@@ -5,6 +5,7 @@ import { K } from './kit.js';
 import './shape.js';
 import './creatures.js';
 import './friends.js';
+import { eggShape } from './egg.js';
 import { insideGrid } from '../plan';
 
 const { Plan, C, col, lerp, clamp, ease } = K;
@@ -26,7 +27,7 @@ const luck = (s) => { let h = 7; for (const c of String(s)) h = (h * 31 + c.char
 const picture = (size, draw) => { const c = document.createElement('canvas'); c.width = c.height = size; draw(c.getContext('2d'), size); const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; return t; };
 
 /* ---------- things that stand on the sand ---------- */
-const DECOR = {
+export const DECOR = {
   /* A clay pot on its side, half in the sand. This is the cave. */
   pot() {
     const line = [[0, 0], [.2, 0], [.25, .05], [.33, .3], [.35, .5], [.3, .68], [.27, .74], [.34, .78], [.35, .84], [.3, .86], [.24, .8], [.235, .74], [.27, .66], [.31, .5], [.29, .3], [.21, .08], [0, .06]].map(([x, y]) => new T.Vector2(x, y));
@@ -59,11 +60,15 @@ const DECOR = {
 
 /* Which thing goes on a square depends only on that square, so nothing moves when the tank grows. */
 const kind = (i, j) => (((i * 5 + j * 3 + i * j) % 7) + 7) % 7;
+/* The things in the shop (things.ts), as kinds of square. */
+const OWN = { tall: 0, coral: 1, star: 2, weed: 3, amber: 5, pot: -1 };
 /* The pot goes on the square nearest to (1, 0). */
 const potAt = (cells) => [...cells].sort((p, q) => hypot(p[0] - 1, p[1]) - hypot(q[0] - 1, q[1]))[0];
 
 export class Tank {
-  constructor(cells, eye) {
+  /* decor: what the owner bought and where it stands. place: show a mark on every square of the tank, to choose one. */
+  constructor(cells, eye, decor = {}, place = false) {
+    this.decor = decor; this.placing = place;
     this.plan = new Plan(cells); this.eye = eye || { turn: 0, tilt: 0, zoom: 1 };
     this.t = this.murk = this.edit = this.dark = this.boil = 0; this.popT = -9;
     this.want = { edit: false, night: false, egg: false, rock: false };
@@ -120,7 +125,7 @@ export class Tank {
     pad.moveTo(0, 0); pad.absarc(0, 0, 1, .28, PI * 2 - .12, false);
     const leaf = new T.ShapeGeometry(pad, 26); leaf.rotateX(-PI / 2);
     cells.forEach(([i, j]) => {
-      const cave = i === pot[0] && j === pot[1], k = kind(i, j);
+      const own = this.decor[i + ',' + j], cave = own ? own === 'pot' : i === pot[0] && j === pot[1], k = own ? OWN[own] : kind(i, j);
       const g = cave ? DECOR.pot() : k === 1 || k === 5 ? DECOR.coral(k === 5 ? '#FFA53D' : undefined) : k === 0 || k === 3 ? DECOR.weed(min(1.15, (WATER - SAND) * (k ? .55 : .75))) : k === 2 ? DECOR.star() : null;
       if (g) { g.position.set(i * C - (cave ? 0 : .3), SAND, j * C - (cave ? .1 : .3)); this.add(g); }
       if ((((i * 2 + j) % 3) + 3) % 3 === 1) [[-.34, .3, .17], [-.12, .42, .1]].forEach(([x, z, s], q) => {
@@ -133,8 +138,8 @@ export class Tank {
   /* The egg, bubbles, glowing specks at night, rings round picked animals, and the squares you can add. */
   extras() {
     const { plan } = this, [ei, ej] = plan.cells[plan.cells.length - 1], many = (geo, mat, n, order) => { const m = this.add(new T.InstancedMesh(geo, mat, n)); m.frustumCulled = false; m.renderOrder = order; return m; };
-    this.eggAt = new T.Vector3(ei * C + .3, SAND + .17, ej * C + .3); this.popAt = this.eggAt.clone();
-    this.egg = this.add(new T.Mesh(new T.SphereGeometry(.15, 22, 16), new T.MeshStandardMaterial({ map: K.spots(), roughness: .5 }))); this.egg.castShadow = true; this.egg.scale.setScalar(.001); this.eggSize = 0;
+    this.eggAt = new T.Vector3(ei * C + .3, SAND + .18, ej * C + .3); this.popAt = this.eggAt.clone();
+    this.egg = this.add(eggShape().g); this.egg.scale.setScalar(.001); this.eggSize = 0;
     this.bub = many(new T.SphereGeometry(.5, 10, 8), new T.MeshStandardMaterial({ color: '#ffffff', transparent: true, opacity: .65, roughness: .2 }), 26, 7);
     this.specks = many(new T.SphereGeometry(.5, 6, 5), new T.MeshBasicMaterial({ color: '#c9fff2', transparent: true, opacity: .9, depthWrite: false }), 44, 7); this.specks.visible = false;
 
@@ -143,7 +148,7 @@ export class Tank {
 
     const dash = picture(128, (x) => { x.strokeStyle = x.fillStyle = '#fff'; x.lineWidth = 7; x.globalAlpha = .28; x.fillRect(8, 8, 112, 112); x.globalAlpha = 1; x.setLineDash([15, 11]); x.strokeRect(9, 9, 110, 110); x.fillRect(58, 42, 12, 44); x.fillRect(42, 58, 44, 12); });
     const flat = new T.PlaneGeometry(C * .94, C * .94); flat.rotateX(-PI / 2);
-    const open = plan.open().filter((q) => K.fits(...q)), g = this.ghost = many(flat, new T.MeshBasicMaterial({ map: dash, transparent: true, opacity: 0, depthTest: false, depthWrite: false }), max(1, open.length), 20);
+    const open = this.placing ? plan.cells : plan.open().filter((q) => K.fits(...q)), g = this.ghost = many(flat, new T.MeshBasicMaterial({ map: dash, transparent: true, opacity: 0, depthTest: false, depthWrite: false }), max(1, open.length), 20);
     g.count = open.length; g.visible = false; open.forEach(([i, j], n) => g.setMatrixAt(n, M.makeTranslation(i * C, WATER + .02, j * C)));
   }
 
@@ -238,7 +243,7 @@ export class Tank {
     this.leaving = this.leaving.filter(({ f, from, at }) => { const k = ease((t - at) / .7); f.g.position.lerpVectors(from, this.popAt, k); f.g.scale.setScalar(max(.001, 1 - k * .75)); f.g.rotation.y += dt * 9 * k; f.body.step(t * 9, t); if (k < 1) return true; this.drop(f.g); return false; });
 
     // The egg grows in, rocks a little near the end, and is gone once its animal is out.
-    this.eggSize = calm < 1 ? +w.egg : lerp(this.eggSize, +w.egg, 1 - exp(-dt * (w.egg ? 4 : 9))); const e = this.egg, s = max(.001, this.eggSize); e.visible = s > .02; e.position.copy(this.eggAt); e.scale.set(s, 1.25 * s, s); e.rotation.z = .15 + (w.rock ? sin(T0 * 14) * .16 : 0);
+    this.eggSize = calm < 1 ? +w.egg : lerp(this.eggSize, +w.egg, 1 - exp(-dt * (w.egg ? 4 : 9))); const e = this.egg, s = max(.001, this.eggSize); e.visible = s > .02; e.position.copy(this.eggAt); e.scale.setScalar(s * .235); e.rotation.y = .3; e.rotation.z = .1 + (w.rock ? sin(T0 * 14) * .16 : 0);
 
     for (let i = 0; i < 26; i++) {
       const h = (i * .618) % 1, g = (i * .7549) % 1, pop = i > 9, z = t - this.popT, u = pop ? clamp(z / (1 + g)) : (h + T0 * (.1 + g * .06)) % 1, [ci, cj] = this.plan.cells[(i * 3) % this.plan.cells.length], r = pop ? (z > 0 && u < 1 ? .06 + g * .08 : 0) : .045 + g * .04;
@@ -281,7 +286,7 @@ export class Tank {
     o.turn += (o.push || 0) * dt; o.push = (o.push || 0) * exp(-dt * 2.4); if (abs(o.push) < .01) o.push = 0;
     if (o.to !== undefined) { o.turn = lerp(o.turn, o.to, dt ? q : 1); if (abs(o.turn - o.to) < .002) o.to = undefined; }
     const az = start + o.turn, el = clamp(lerp(.66 + o.tilt, max(.82, .66 + o.tilt), this.edit), .16, 1.35), wide = (a) => X * abs(cos(a)) + Z * abs(sin(a)), W = lerp(wide(az), max(wide(start), max(X, Z)), .75), tall = (X * abs(sin(az)) + Z * abs(cos(az))) * sin(el) + 2.3 * cos(el);
-    const want = { x: this.plan.mid[0], z: this.plan.mid[1], px: min(w * .918 / W, h * .5375 / tall, w * .236) }, v = o.v || (o.v = { ...want }); for (const k in want) v[k] = lerp(v[k], want[k], q);
+    const want = { x: this.plan.mid[0], z: this.plan.mid[1], px: min(w * .918 / W, h * (o.fit || .5375) / tall, w * .236) }, v = o.v || (o.v = { ...want }); for (const k in want) v[k] = lerp(v[k], want[k], q);
     const d = (h / 2) / (v.px * o.zoom) / Math.tan(c.fov * PI / 360), y = 1.1;
     c.position.set(v.x + sin(az) * cos(el) * d, y + sin(el) * d, v.z + cos(az) * cos(el) * d); c.lookAt(v.x, y, v.z); this.face.position.copy(c.position);
     c.aspect = w / h; c.near = max(1, d - 16); c.far = d + 26; c.setViewOffset(w, h, 0, -(o.drop ?? .075) * h, w, h); c.updateProjectionMatrix(); c.updateMatrixWorld();

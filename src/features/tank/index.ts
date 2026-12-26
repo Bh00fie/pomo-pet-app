@@ -1,2 +1,2 @@
 export { AnimalPicture } from './AnimalPicture';
-export { TankScreen } from './TankScreen';
+export { TankView } from './TankView';

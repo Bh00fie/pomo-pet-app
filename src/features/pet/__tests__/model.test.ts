@@ -1,4 +1,4 @@
-import { SHOP, STAGES } from '@/config';
+import { STAGES } from '@/config';
 import {
   createFish,
   createFishAtStage,
@@ -100,15 +100,6 @@ describe('SPECIES catalog', () => {
     expect(new Set(SPECIES_ORDER.map((id) => getSpecies(id).name)).size).toBe(15);
   });
 
-  it('every non-starter species has a shop price, and the starter has none', () => {
-    for (const id of SPECIES_ORDER) {
-      if (id === STARTER_SPECIES_ID) {
-        expect(SHOP.speciesPriceUsd[id]).toBeUndefined();
-      } else {
-        expect(SHOP.speciesPriceUsd[id]).toBeGreaterThan(0);
-      }
-    }
-  });
 });
 
 describe('stage helpers', () => {

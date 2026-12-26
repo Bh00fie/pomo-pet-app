@@ -12,7 +12,7 @@
     "typecheck": "tsc --noEmit",
     "doctor": "npx expo-doctor",
     "tank": "node scripts/build-tank.mjs",
-    "pictures": "node scripts/draw-animals.mjs"
+    "pictures": "node scripts/draw-animals.mjs && node scripts/draw-parts.mjs"
   },
   "dependencies": {
     "@expo-google-fonts/gabarito": "^0.4.2",

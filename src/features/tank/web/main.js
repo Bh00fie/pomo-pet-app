@@ -12,9 +12,10 @@ try {
     sync(want) {
       document.body.className = want.night ? 'night' : 'day';
       show.sync(want);
-      /* VoiceOver cannot see inside a picture, so every animal is also a button. */
-      const names = want.animals.map((a) => `${a.id}|${a.name}${a.sick ? ', unwell' : ''}`).join('\n');
-      if (names !== named) { named = names; list.replaceChildren(...want.animals.map((a) => { const b = document.createElement('button'); b.textContent = a.name + (a.sick ? ', unwell' : ''); b.onclick = () => send({ type: 'animal', id: a.id }); return b; })); }
+      /* VoiceOver cannot see inside a picture or hold it, so every animal is also a button, and so is opening the egg. */
+      const button = (text, press) => { const b = document.createElement('button'); b.textContent = text; b.onclick = press; return b; };
+      const egg = want.hatch && !want.hatch.open, names = egg ? 'egg ' + want.hatch.id : want.hatch ? '' : want.animals.map((a) => `${a.id}|${a.name}${a.sick ? ', unwell' : ''}`).join('\n');
+      if (names !== named) { named = names; list.replaceChildren(...(egg ? [button('Open the egg', () => show.egg.crackOpen())] : want.hatch ? [] : want.animals.map((a) => button(a.name + (a.sick ? ', unwell' : ''), () => send({ type: 'animal', id: a.id }))))); }
     },
   };
   window.addEventListener('message', (e) => { try { const m = JSON.parse(e.data); if (m.type === 'sync') window.tank.sync(m.want); } catch { /* not ours */ } });

@@ -5,12 +5,13 @@
  * `useSessionReward.ts`, which hooks into the timer engine's `completed` transition and calls
  * into the store, which in turn calls `applySessionReward`.
  *
- * The rule: every completed focus session hatches exactly one brand-new fish — never grows an
- * existing one, and XP no longer exists as a concept anywhere in this app. Which fish depends
- * only on how long the session was:
- *   - **Short** (< `REWARDS.longSessionThresholdMinutes`) hatches a **Fry** of the user's active
+ * The rule: every completed focus session lays exactly one egg, and the animal in it is decided
+ * right then. The user opens it by hand (`openEgg` in the store), and only then does the animal
+ * join the others. An egg that is not opened yet is saved, so closing the app loses nothing. No
+ * existing fish ever grows. What is in the egg depends only on how long the session was:
+ *   - **Short** (< `REWARDS.longSessionThresholdMinutes`) gives a **Fry** of the user's active
  *     species (`Settings.activeSpeciesId`, unchanged from M6a).
- *   - **Long** (>= the threshold) hatches a **Juvenile** of a species drawn uniformly at random
+ *   - **Long** (>= the threshold) gives a **Juvenile** of a species drawn uniformly at random
  *     from *every* species the user owns (`entitlements.unlockedSpeciesIds`) — independent of
  *     which one is active, so owning more species specifically matters for long sessions.
  * Merging (`merge.ts`) is still the only way any fish crosses a stage boundary from there.
@@ -72,7 +73,7 @@ export interface HatchResult {
 
 /**
  * The single hatch primitive: creates one fresh fish at `stage`/`speciesId` and appends it to
- * `fish`. Every hatch in the app — a completed session via `applySessionReward` below, or a
+ * `fish`. Every hatch in the app — an opened egg (`useAppStore.openEgg`), or a
  * debug-panel button (`useAppStore.debugHatchFry`/`debugHatchJuvenile`) — goes through this exact
  * function, never a parallel copy of it. Never mutates its input.
  */
@@ -139,12 +140,19 @@ export interface SessionRewardInput {
   random?: () => number;
 }
 
-export interface SessionRewardResult {
-  fish: Fish[];
-  /** Id of the fish this session hatched. */
-  hatchedFishId: string;
-  /** Species the hatched fish ended up as. */
+/** An egg from a finished session, waiting to be opened. */
+export interface Egg {
+  /** Becomes the id of the animal. */
+  id: string;
   speciesId: SpeciesId;
+  stage: Stage;
+  laidAt: number;
+}
+
+export interface SessionRewardResult {
+  /** The animals after the cure. The one in the egg is not among them yet. */
+  fish: Fish[];
+  egg: Egg;
   length: SessionLength;
   /** Id of the sick fish this session cured, or `null` if none were sick (docs/MVP.md feature 5). */
   curedFishId: string | null;
@@ -152,22 +160,17 @@ export interface SessionRewardResult {
 
 /**
  * Applies one completed focus session's reward. See the file doc comment for the rule. Never
- * mutates its input.
+ * mutates its input. The cure happens here, when the session ends, and not when the egg is opened:
+ * it is earned by the session.
  */
 export function applySessionReward(input: SessionRewardInput): SessionRewardResult {
   const durationMinutes = input.focusMs / MS_PER_MINUTE;
   const length = classifySessionLength(durationMinutes);
-  const stage = stageForSessionLength(length);
   const activeSpeciesId = input.activeSpeciesId ?? STARTER_SPECIES_ID;
   const ownedSpeciesIds = input.ownedSpeciesIds?.length ? input.ownedSpeciesIds : [activeSpeciesId];
+  const speciesId = length === 'long' ? pickRandomSpeciesId(ownedSpeciesIds, input.random) : activeSpeciesId;
 
-  const speciesId =
-    length === 'long' ? pickRandomSpeciesId(ownedSpeciesIds, input.random) : activeSpeciesId;
-
-  // Cure before hatching, over the pre-hatch collection: a freshly hatched fish is always healthy,
-  // so it could never be the cure target anyway, but doing it in this order keeps that true by
-  // construction rather than by coincidence.
-  const cured = cureOneSickFish(input.fish);
-  const { fish, hatched } = hatchFish(cured.fish, stage, speciesId, input.now, input.idFactory);
-  return { fish, hatchedFishId: hatched.id, speciesId, length, curedFishId: cured.curedFishId };
+  const { fish, curedFishId } = cureOneSickFish(input.fish);
+  const egg: Egg = { id: input.idFactory(), speciesId, stage: stageForSessionLength(length), laidAt: input.now };
+  return { fish, egg, length, curedFishId };
 }
