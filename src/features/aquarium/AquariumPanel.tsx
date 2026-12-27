@@ -82,7 +82,7 @@ export function AquariumPanel({ aquarium, bottom }: { aquarium: Aquarium; bottom
           showsVerticalScrollIndicator={false}
         >
           {placing ? (
-            <Ask title="Where does it go?" body="Tap a square in your tank.">
+            <Ask title="Where does it go?" body={wide ? 'Tap a square in your tank.' : 'Tap a square. Pinch to come closer.'}>
               <Button label="Not now" variant="quiet" onPress={() => setPlacing(null)} />
             </Ask>
           ) : section === 'animals' ? (

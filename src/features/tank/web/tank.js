@@ -14,6 +14,7 @@ const { sin, cos, PI, min, max, abs, round, hypot, exp, atan2, sqrt } = Math;
 
 const LAYERS = ['#74508C', '#E9573F', '#F2AE2E', '#2E9C92', '#FFF0D2'], THICK = [.12, .18, .1, .2, .14];
 const SAND = .82, WATER = 2.02, BEND = .44;
+const EYE = 1.1, AIM = 1.02;   // how high the point is that you look at, and from how high you look while you choose a square
 const TOUR = 10, FROM = PI * .55;   // when it first appears it drifts to its place: a good quarter turn in ten seconds, slow enough to be calm
 const SPEED = .36;   // one speed for every swimmer, so nobody swims through a slower one
 const M = new T.Matrix4(), V = new T.Vector3(), O = [0, 0], P = [0, 0], N = [0, 0];
@@ -42,10 +43,11 @@ const potAt = (cells) => [...cells].sort((p, q) => hypot(p[0] - 1, p[1]) - hypot
 export class Tank {
   /* decor: what the owner bought and where it stands. place: show a mark on every square of the tank, to choose one. */
   constructor(cells, eye, decor = {}, place = false) {
-    this.decor = decor; this.placing = place;
+    this.decor = decor; this.placing = place; this.floor = place ? SAND : WATER;   // how high the marks lie: a thing goes on the sand
     this.plan = new Plan(cells); this.eye = eye || { turn: 0, tilt: 0, zoom: 1 };
-    this.t = this.murk = this.edit = this.dark = this.boil = 0; this.popT = -9;
-    this.want = { edit: false, night: false, egg: false, rock: false };
+    const b = this.plan.box, X = this.X = b.x1 - b.x0 + .52, Z = this.Z = b.z1 - b.z0 + .52; this.start = clamp(.62 - (Z - X) / max(X, Z) * .7, .3, 1.2);   // how much floor there is, and from which side you see it first
+    this.t = this.murk = this.edit = this.aim = this.dark = this.boil = 0; this.popT = -9;
+    this.want = { edit: false, aim: false, night: false, egg: false, rock: false };
     this.animals = new Map(); this.leaving = []; this.order = []; this.murky = false;
     this.scene = new T.Scene();
     this.lamps(); this.sand(); this.glass(); this.decorate(); this.extras(); this.route();
@@ -118,8 +120,8 @@ export class Tank {
 
     const dash = picture(128, (x) => { x.strokeStyle = x.fillStyle = '#fff'; x.lineWidth = 7; x.globalAlpha = .28; x.fillRect(8, 8, 112, 112); x.globalAlpha = 1; x.setLineDash([15, 11]); x.strokeRect(9, 9, 110, 110); x.fillRect(58, 42, 12, 44); x.fillRect(42, 58, 44, 12); });
     const flat = new T.PlaneGeometry(C * .94, C * .94); flat.rotateX(-PI / 2);
-    const open = this.placing ? plan.cells : plan.open().filter((q) => K.fits(...q)), g = this.ghost = many(flat, new T.MeshBasicMaterial({ map: dash, transparent: true, opacity: 0, depthTest: false, depthWrite: false }), max(1, open.length), 20);
-    g.count = open.length; g.visible = false; open.forEach(([i, j], n) => g.setMatrixAt(n, M.makeTranslation(i * C, WATER + .02, j * C)));
+    const open = this.marks = this.placing ? plan.cells : plan.open().filter((q) => K.fits(...q)), g = this.ghost = many(flat, new T.MeshBasicMaterial({ map: dash, transparent: true, opacity: 0, depthTest: false, depthWrite: false }), max(1, open.length), 20);
+    g.count = open.length; g.visible = false; open.forEach(([i, j], n) => g.setMatrixAt(n, M.makeTranslation(i * C, this.floor + .02, j * C)));
   }
 
   /* Wide animals keep closer to the middle, so each width has its own route. */
@@ -201,7 +203,7 @@ export class Tank {
   step(dt, calm = 1) {
     this.t += dt; this.dt = dt; const t = this.t, w = this.want, to = (k, v, s) => { this[k] = abs(this[k] - v) < .002 || calm < 1 ? v : lerp(this[k], v, 1 - exp(-dt * s)); };
     this.swim = (this.swim || 0) + dt * calm; const T0 = this.swim, was = this.dark + this.murk;
-    K.sway.value = T0; to('murk', +this.murky, 2.1); to('edit', +w.edit, 4.2); to('dark', +w.night, 2.4);
+    K.sway.value = T0; to('murk', +this.murky, 2.1); to('edit', +w.edit, 4.2); to('aim', +w.aim, 4.2); to('dark', +w.night, 2.4);
     if (was !== this.dark + this.murk || !this.tinted) { this.tint(this.dark); this.shine(); this.tinted = true; }
 
     this.animals.forEach((f) => this.swimmer(f, T0, dt, calm));
@@ -249,22 +251,45 @@ export class Tank {
 
   /* ---------- looking at it ---------- */
 
+  /* While the squares show: the biggest it can be with all of them in view, looked at from the side az and the height el.
+     px: how big one step of the floor is. x and z: the point to look at, so that it stands in the middle. */
+  snug(w, h, az, el) {
+    const s = sin(az), c = cos(az), up = sin(el), over = cos(el), X = [], Y = [], see = (x, z, low, high) => { const y = -(x * s + z * c) * up; X.push(x * c - z * s); Y.push(y + low * over, y + high * over); };
+    this.plan.loops.flat().forEach((p) => see(p.x, p.z, -.1, WATER + .1));
+    if (this.want.edit && !this.placing) this.marks.forEach(([i, j]) => [-.5, .5].forEach((a) => [-.5, .5].forEach((b) => see((i + a) * C, (j + b) * C, WATER, WATER))));
+    const x0 = min(...X), x1 = max(...X), y0 = min(...Y), y1 = max(...Y), a = (EYE * over - (y0 + y1) / 2) / up, r = (x0 + x1) / 2, room = w * (this.eye.span || 1);
+    return { px: min(room * .88 / (x1 - x0), h * (this.eye.fit || .5375) * .95 / (y1 - y0), room * .236), x: r * c + a * s, z: a * c - r * s };
+  }
+  /* The turn that shows the squares biggest. Of two that are about as good, the one closest to how it stands now. */
+  best(w, h) {
+    const now = this.eye.turn; let best = null;
+    for (let n = -12; n < 12; n++) { const turn = now + n * PI / 12, score = this.snug(w, h, this.start + turn, AIM).px * (1 - .05 * abs(turn - now)); if (!best || score > best.score) best = { score, turn }; }
+    return best.turn;
+  }
   /* The camera stays outside and can go all the way round. The tank keeps the same size on screen while it turns.
-     eye.side and eye.span say which part of the window it stands in: how far from the middle, and how wide. */
+     eye.side and eye.span say which part of the window it stands in: how far from the middle, and how wide.
+     eye.zoom is how close you like to look at it, eye.near how close while the squares show. That one starts with all of it in view.
+     eye.over: how far you moved it with two fingers. */
   camera(w, h) {
-    const o = this.eye, room = w * (o.span || 1), zoom = lerp(o.zoom, min(o.zoom, 1), this.edit),   // while you change the shape, all of it has to be in view
-      c = this.cam || (this.cam = new T.PerspectiveCamera(15, 1, 1, 160)), dt = this.dt || 0, q = 1 - exp(-dt * 5), b = this.plan.box, pad = .26 + this.edit * C * .72, X = b.x1 - b.x0 + pad * 2, Z = b.z1 - b.z0 + pad * 2, start = clamp(.62 - (Z - X) / max(X, Z) * .7, .3, 1.2);
+    const o = this.eye, { aim, edit } = this, room = w * (o.span || 1), near = o.near ?? 1, zoom = lerp(o.zoom, near, edit),
+      c = this.cam || (this.cam = new T.PerspectiveCamera(15, 1, 1, 160)), dt = this.dt || 0, q = 1 - exp(-dt * 5), { X, Z, start } = this;
     if (o.tour !== undefined) { o.tour += dt / TOUR; o.turn = -FROM * (1 - ease(o.tour)); if (o.tour >= 1) { o.turn = 0; o.tour = undefined; } }
     if (o.to !== undefined) { o.turn = lerp(o.turn, o.to, dt ? q : 1); if (abs(o.turn - o.to) < .002) o.to = undefined; }
-    const az = start + o.turn, el = clamp(lerp(.66 + o.tilt, max(.82, .66 + o.tilt), this.edit), .16, 1.35), wide = (a) => X * abs(cos(a)) + Z * abs(sin(a)), W = lerp(wide(az), max(wide(start), max(X, Z)), .75), tall = (X * abs(sin(az)) + Z * abs(cos(az))) * sin(el) + 2.3 * cos(el);
-    const want = { x: this.plan.mid[0], z: this.plan.mid[1], px: min(room * .918 / W, h * (o.fit || .5375) / tall, room * .236) }, v = o.v || (o.v = { ...want }); for (const k in want) v[k] = lerp(v[k], want[k], q);
-    const d = (h / 2) / (v.px * zoom) / Math.tan(c.fov * PI / 360), y = 1.1;
-    c.position.set(v.x + sin(az) * cos(el) * d, y + sin(el) * d, v.z + cos(az) * cos(el) * d); c.lookAt(v.x, y, v.z); this.face.position.copy(c.position);
+    const az = start + o.turn, el = clamp(lerp(lerp(.66, .82, edit), AIM, aim) + o.tilt, .16, 1.35), wide = (a) => X * abs(cos(a)) + Z * abs(sin(a)), W = lerp(wide(az), max(wide(start), max(X, Z)), .75), tall = (X * abs(sin(az)) + Z * abs(cos(az))) * sin(el) + 2.3 * cos(el);
+    const want = { x: this.plan.mid[0], z: this.plan.mid[1], px: min(room * .918 / W, h * (o.fit || .5375) / tall, room * .236) };
+    if (edit) { const s = this.snug(w, h, az, el); for (const k in s) want[k] = lerp(want[k], s[k], edit); }
+    const v = o.v || (o.v = { ...want }); for (const k in want) v[k] = lerp(v[k], want[k], q);
+    /* The closer you are, the further you can move it, up to the edge of the tank. */
+    const over = o.over || (o.over = [0, 0]), most = max(0, 1 - 1 / near) * .6; over[0] = clamp(over[0], -X * most, X * most); over[1] = clamp(over[1], -Z * most, Z * most);
+    const d = (h / 2) / (v.px * zoom) / Math.tan(c.fov * PI / 360), y = EYE, x = v.x + over[0] * edit, z = v.z + over[1] * edit;
+    c.position.set(x + sin(az) * cos(el) * d, y + sin(el) * d, z + cos(az) * cos(el) * d); c.lookAt(x, y, z); this.face.position.copy(c.position);
     c.aspect = w / h; c.near = max(1, d - 16); c.far = d + 26; c.setViewOffset(w, h, -(o.side || 0) * w, -(o.drop ?? .075) * h, w, h); c.updateProjectionMatrix(); c.updateMatrixWorld();
     this.scale = v.px * zoom; return c;
   }
-  /* Which square is under a tap. x and y run from 0 to 1. */
-  square(x, y) { const r = new T.Raycaster(); r.setFromCamera(new T.Vector2(x * 2 - 1, 1 - y * 2), this.cam); const hit = r.ray.intersectPlane(new T.Plane(new T.Vector3(0, 1, 0), -WATER), V); return hit ? [round(hit.x / C), round(hit.z / C)] : null; }
+  /* The point of the floor with the marks that is under a finger. x and y run from 0 to 1. */
+  spot(x, y) { const r = new T.Raycaster(); r.setFromCamera(new T.Vector2(x * 2 - 1, 1 - y * 2), this.cam); const hit = r.ray.intersectPlane(new T.Plane(new T.Vector3(0, 1, 0), -this.floor), V); return hit ? [hit.x, hit.z] : null; }
+  /* Which square that is. */
+  square(x, y) { const at = this.spot(x, y); return at && [round(at[0] / C), round(at[1] / C)]; }
   /* Which animal is under a tap. A small one still has a finger-sized target. */
   animal(x, y, w, h) {
     let best = null;

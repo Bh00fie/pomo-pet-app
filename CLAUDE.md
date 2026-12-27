@@ -97,8 +97,11 @@ The tank is a small web page (three.js r160, about 570 KB, bundled, no internet)
   A full tank is 59 draw calls (it was 219). Never measured on a real phone.
 - When it first appears it drifts a good quarter turn in ten seconds. It was a full circle in seven, and
   the user asked for calm on 2026-12-27.
-- It starts at zoom 1.15, because the user found the animals too small. Zoom goes from .8 to 2.4, and
-  while you change the shape the whole tank shows.
+- It starts at zoom 1.15, because the user found the animals too small. Zoom goes from .8 to 2.4.
+- **While you put a thing down or change the shape, the tank is as big as fits** (`snug` in `tank.js`), because the user could not
+  hit the squares on 2026-12-27. It used to step back there, and pinching did nothing. Placing also turns it to the side that
+  shows the squares biggest (`best`), and the marks lie on the sand, where the thing goes. Two fingers come closer and move
+  it (`near` and `over`). Afterwards it stands as before.
 - `want.room.left` and `right` put the tank beside the column on a wide screen.
 - At most `MAX_ANIMALS_SHOWN` (40) are drawn: unwell ones first, then the newest.
 - VoiceOver cannot see into the picture, so the page also lists every animal as a button, and has a
