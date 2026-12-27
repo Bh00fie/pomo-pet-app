@@ -15,7 +15,8 @@ if (!/^\/[\w-]+$/.test(base ?? '') || !folder) {
 }
 const out = resolve(folder);
 const built = mkdtempSync(join(tmpdir(), 'web-'));
-execFileSync('npx', ['expo', 'export', '-p', 'web', '--output-dir', built], { stdio: 'inherit', env: { ...process.env, CI: '1', WEB_BASE: base } });
+// --clear: the settings in app.json, such as the version, are kept in a cache that does not notice a change.
+execFileSync('npx', ['expo', 'export', '--clear', '-p', 'web', '--output-dir', built], { stdio: 'inherit', env: { ...process.env, CI: '1', WEB_BASE: base } });
 
 // Websites and git leave out every folder called node_modules, and the fonts are in one.
 const clean = (text) => text.replaceAll('/assets/node_modules/', '/assets/packages/');

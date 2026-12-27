@@ -49,6 +49,7 @@ export function SettingsSheet({ onClose }: { onClose: () => void }) {
     resetAll();
     // Or a session that is still running would put an egg in the empty tank.
     useTimerStore.getState().reset({ mode: 'focus' });
+    onClose();   // the welcome screen is under this sheet
   };
   const askToReset = () => {
     const title = 'Start all over?';

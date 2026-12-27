@@ -90,6 +90,7 @@ describe('SettingsSheet: the testing buttons', () => {
     await act(async () => buttons.find((b) => b.style === 'destructive')!.onPress!());
     expect(fish()).toHaveLength(0);
     expect(useTimerStore.getState().timer.status).toBe('idle');
+    expect(onClose).toHaveBeenCalledTimes(1); // or the sheet would hide the welcome screen
     alert.mockRestore();
   });
 
