@@ -1,6 +1,6 @@
 import type { Fish, Stage } from '@/features/pet/model';
 import type { Pick } from '@/features/pet/trio';
-import { animalsToShow, hatchPreview, pickMessage, squareMessage, squareProblem, unwellMessage } from '../words';
+import { animalsToShow, hatchPreview, squareMessage, squareProblem, unwellMessage } from '../words';
 
 const animal = (id: string, health: Fish['health'] = 'healthy', bornAt = 0, stage: Stage = 'fry'): Fish => ({
   id,
@@ -24,7 +24,7 @@ describe('hatchPreview', () => {
 
 describe('unwellMessage', () => {
   it('says nothing hatched when nobody is unwell', () => {
-    expect(unwellMessage([animal('a')])).toBe('Nothing hatched this time.');
+    expect(unwellMessage([animal('a')])).toBe('No egg this time.');
   });
 
   it('names the one that is unwell', () => {
@@ -37,32 +37,6 @@ describe('unwellMessage', () => {
     expect(unwellMessage([animal('a', 'sick'), animal('b', 'sick')])).toBe(
       '2 of your animals are unwell. Finish a session and one of them gets better.',
     );
-  });
-});
-
-describe('pickMessage', () => {
-  const pick = (stage: Stage, count: number, more: Partial<Pick> = {}): Pick => ({
-    fish: animal('a', 'healthy', 0, stage),
-    ids: ['a', 'b', 'c'].slice(0, count),
-    ready: false,
-    grown: false,
-    ...more,
-  });
-
-  it('offers a merge when there are three', () => {
-    expect(pickMessage(pick('fry', 3, { ready: true }))).toEqual({
-      title: 'Clownfish Fry',
-      body: 'You have 3. Merge them into one Juvenile.',
-    });
-  });
-
-  it('says how many more are needed', () => {
-    expect(pickMessage(pick('fry', 1)).body).toBe('2 more like this and they can merge into one Juvenile.');
-    expect(pickMessage(pick('juvenile', 2)).body).toBe('1 more like this and they can merge into one Elder.');
-  });
-
-  it('says an Elder is full grown', () => {
-    expect(pickMessage(pick('elder', 1, { grown: true }))).toEqual({ title: 'Clownfish Elder', body: 'Full grown.' });
   });
 });
 

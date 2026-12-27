@@ -28,6 +28,7 @@ export function useSessionReward(): void {
     rewardedEndsAtRef.current = endsAt;
     // `elapsedMs`, not `durationMs`: the two agree once a session is genuinely `completed`, but
     // this is the one that stays correct if that ever changes.
-    awardSessionCompletion(timer.elapsedMs, Date.now());
+    // And the moment it ended, not now: it can have ended yesterday, while the browser was closed.
+    awardSessionCompletion(timer.elapsedMs, endsAt);
   }, [timer.mode, timer.isCompleted, timer.state.endsAt, timer.elapsedMs, awardSessionCompletion]);
 }

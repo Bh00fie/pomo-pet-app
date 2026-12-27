@@ -9,12 +9,21 @@ import { evaluateMerge, type MergeResult } from '@/features/pet/merge';
 import { SPECIES_ORDER, STARTER_SPECIES_ID, type SpeciesId } from '@/features/pet/model';
 import { applyPenalty } from '@/features/pet/penalty';
 import { applySessionReward, hatchFish, pickRandomSpeciesId } from '@/features/pet/reward';
-import { totalValue } from '@/features/pet/value';
+import { fishValue } from '@/features/pet/value';
+import {
+  clearSquare,
+  evaluateSale,
+  evaluateSpeciesPurchase,
+  evaluateThingPurchase,
+  type PurchaseProblem,
+  type SaleResult,
+} from '@/features/shop/shop';
 import { applyCompletedSessionToStreak, toLocalDateString } from '@/features/streak';
 import { squaresAllowed, STARTER_CELLS, toggleSquare, type Cell, type SquareResult } from '@/features/tank/plan';
+import type { ThingId } from '@/features/tank/things';
 import { SCHEMA_VERSION, migrate } from './migrations';
 import { asyncStorageJSON } from './storage';
-import type { PersistedState, Settings } from './types';
+import type { Fish, PersistedState, Settings } from './types';
 
 /**
  * The species a short session's Fry hatches as (docs/PLAN.md M6a): the user's chosen
@@ -43,13 +52,20 @@ function resolveOwnedCatalogSpeciesIds(s: Pick<AppStore, 'entitlements'>): Speci
 
 interface AppActions {
   setSettings: (patch: Partial<Settings>) => void;
+  /**
+   * Closes the welcome screen and lays a free first egg. The user wants people to see within seconds what
+   * the app is about, not after their first session (2026-12-27). It is no session: it counts nowhere.
+   */
   completeOnboarding: () => void;
-  /** Applies one focus session's reward (docs/PLAN.md M2, rearchitected post-M6a — see
-   *  CLAUDE.md): hatches exactly one new fish, never grows an existing one. A short session
-   *  hatches a Fry of the active species; a long session (>= `REWARDS.longSessionThresholdMinutes`)
-   *  hatches a Juvenile of a species drawn at random from everything the user owns. Called by
-   *  `useSessionReward` on the timer engine's `completed` transition. */
+  /**
+   * One finished focus session: lays exactly one egg (see `pet/reward.ts` for what is in it), makes
+   * one unwell animal better, and counts the session. Called by `useSessionReward` on the timer
+   * engine's `completed` transition.
+   */
   awardSessionCompletion: (focusMs: number, now: number) => void;
+  /** Opens the oldest egg. Its animal joins the others, and counts towards the size of the tank.
+   *  Returns the animal, or `null` when there is no egg (a second tap in the same moment). */
+  openEgg: (now: number) => Fish | null;
   /**
    * Applies the M4 leave-early penalty (docs/PLAN.md M4): marks a fish `sick` (see `penalty.ts`
    * for which one, updated post-reward-rearchitecture) and counts the session as abandoned in
@@ -78,38 +94,33 @@ interface AppActions {
   mergeFish: (selectedIds: string[], now: number) => MergeResult;
   /**
    * Adds a floor square to the tank, or takes it away if the tank already has it. How many it may
-   * have comes from what the animals are worth together (`src/features/tank/plan.ts`). Nothing
-   * changes unless the result says `ok`.
+   * have comes from everything you ever hatched (`earned`), so selling never makes it smaller. A
+   * thing that stood on a square you take away goes to the spares.
    */
   toggleTankSquare: (cell: Cell) => SquareResult;
-  /**
-   * Adds a species to `entitlements.unlockedSpeciesIds` (docs/PLAN.md M6a). Idempotent — a no-op
-   * (no `set` at all) if the species is already owned, e.g. a duplicate purchase attempt. Does
-   * **not** talk to any `EntitlementProvider`; callers (the Shop screen) resolve the purchase
-   * through the provider first and call this only once it reports success — same shape the call
-   * site will need again once `MockEntitlementProvider` is swapped for a real one at M6b.
-   */
-  unlockSpecies: (speciesId: SpeciesId) => void;
-  /**
-   * Re-syncs `entitlements.unlockedSpeciesIds` from a restore-purchases result (docs/PLAN.md
-   * M6a): a **union**, never a replace — a provider's restore result is everything it knows the
-   * user owns, not the complete truth of every id already unlocked locally (a real provider could
-   * be temporarily behind; there is no reason a restore should ever *remove* something already
-   * unlocked). The starter species is always guaranteed present.
-   */
-  syncUnlockedSpeciesIds: (speciesIds: SpeciesId[]) => void;
+  /** Sells one animal for points. `lastSale` remembers it, so it can be undone. */
+  sellFish: (id: string) => SaleResult;
+  /** Puts back the animal that was sold last. Does nothing once its points have been spent. */
+  undoSale: () => boolean;
+  /** Buys a kind of animal with points. It is the one that hatches next. */
+  buySpecies: (speciesId: SpeciesId) => { ok: true } | PurchaseProblem;
+  /** Buys a thing and puts it on a square of the tank. A spare one costs nothing. */
+  placeThing: (thing: ThingId, cell: Cell) => { ok: true } | PurchaseProblem;
   /**
    * Sets which species a fresh Fry hatches as (docs/PLAN.md M6a — see `Settings.activeSpeciesId`
-   * and `awardSessionCompletion` below). A no-op if the species isn't in
-   * `entitlements.unlockedSpeciesIds` — the Shop screen only ever offers this for owned species,
+   * and `awardSessionCompletion` above). A no-op if the species isn't in
+   * `entitlements.unlockedSpeciesIds` — the shop only ever offers this for owned species,
    * but the guard lives here too so it can never be bypassed by a stray call.
    */
   setActiveSpecies: (speciesId: SpeciesId) => void;
-  /** Test/dev affordance — wipes persisted state back to defaults. */
+  /**
+   * Wipes everything back to the defaults. Stop the timer first (`SettingsSheet`). With an account it is a
+   * change like any other, so the account becomes empty too. That is why it keeps `synced`.
+   */
   resetAll: () => void;
 
   // --- Debug-only actions (added post-M6a review; updated for the reward rearchitecture) -------
-  // TODO: remove or gate before EAS build submission. These exist only so the debug affordance
+  // Only shown while testing (`settings/testing.ts`). These exist only so the debug affordance
   // that makes merge and species variety reachable during on-device testing survives the XP
   // model's removal. Each one calls straight into the same hatch primitive (`hatchFish` from
   // `reward.ts`) the real session-completion path uses — never a parallel simulation of it.
@@ -126,6 +137,10 @@ interface AppActions {
    * primitives.
    */
   debugHatchJuvenile: (now: number) => void;
+  /** Lays the egg a 25 minute session would, so opening one can be tried without the 25 minutes.
+   *  Unlike a real session it cures nobody and counts nowhere. */
+  debugLayEgg: (now: number) => void;
+  debugAddPoints: (points: number) => void;
 }
 
 export type AppStore = PersistedState & {
@@ -137,11 +152,16 @@ export type AppStore = PersistedState & {
    * gone. Two separate updates could reach it one frame apart, and it would miss the animation.
    */
   lastMerge: { id: string; from: string[] } | null;
+  /** The animal that was sold last, for as long as that can be undone. Not saved. */
+  lastSale: { fish: Fish; value: number } | null;
 } & AppActions;
 
 const initialPersisted: PersistedState = {
   fish: [],
-  tank: { cells: [...STARTER_CELLS] },
+  eggs: [],
+  points: 0,
+  earned: 0,
+  tank: { cells: [...STARTER_CELLS], decor: {}, spare: {} },
   settings: {
     workMinutes: TIMER.defaultWorkMinutes,
     shortBreakMinutes: TIMER.defaultShortBreakMinutes,
@@ -163,9 +183,9 @@ const initialPersisted: PersistedState = {
   },
   entitlements: {
     unlockedSpeciesIds: [STARTER_SPECIES_ID],
-    unlockedTankIds: ['rectangular'],
   },
   onboardingCompletedAt: null,
+  synced: null,
 };
 
 export const useAppStore = create<AppStore>()(
@@ -174,9 +194,15 @@ export const useAppStore = create<AppStore>()(
       ...initialPersisted,
       hydrated: false,
       lastMerge: null,
+      lastSale: null,
 
       setSettings: (patch) => set((s) => ({ settings: { ...s.settings, ...patch } })),
-      completeOnboarding: () => set({ onboardingCompletedAt: Date.now() }),
+      completeOnboarding: () => {
+        if (get().onboardingCompletedAt !== null) return; // a double tap is no second egg
+        const now = Date.now();
+        const egg = { id: generateFishId(now), speciesId: STARTER_SPECIES_ID, stage: 'fry' as const, laidAt: now };
+        set((s) => ({ onboardingCompletedAt: now, eggs: [...s.eggs, egg] }));
+      },
 
       awardSessionCompletion: (focusMs, now) =>
         set((s) => {
@@ -208,6 +234,7 @@ export const useAppStore = create<AppStore>()(
 
           return {
             fish: result.fish,
+            eggs: [...s.eggs, result.egg],
             stats: {
               ...s.stats,
               totalFocusMs: s.stats.totalFocusMs + focusMs,
@@ -222,6 +249,15 @@ export const useAppStore = create<AppStore>()(
             },
           };
         }),
+
+      openEgg: (now) => {
+        const { eggs, fish, earned } = get();
+        const egg = eggs[0];
+        if (!egg) return null;
+        const { fish: next, hatched } = hatchFish(fish, egg.stage, egg.speciesId, now, () => egg.id);
+        set({ eggs: eggs.slice(1), fish: next, earned: earned + fishValue(hatched) });
+        return hatched;
+      },
 
       penalizeAbandonedSession: (_now) =>
         set((s) => {
@@ -250,54 +286,80 @@ export const useAppStore = create<AppStore>()(
       },
 
       toggleTankSquare: (cell) => {
-        const { fish, tank } = get();
-        const result = toggleSquare(tank.cells, cell, squaresAllowed(totalValue(fish)));
-        if (result.ok) set({ tank: { cells: result.cells } });
+        const { earned, tank } = get();
+        const result = toggleSquare(tank.cells, cell, squaresAllowed(earned));
+        if (!result.ok) return result;
+        const taken = result.cells.length < tank.cells.length;
+        set({ tank: { cells: result.cells, ...(taken ? clearSquare(tank, cell) : { decor: tank.decor, spare: tank.spare }) } });
         return result;
       },
 
-      unlockSpecies: (speciesId) => {
-        if (get().entitlements.unlockedSpeciesIds.includes(speciesId)) return;
-        set((s) => ({
-          entitlements: {
-            ...s.entitlements,
-            unlockedSpeciesIds: [...s.entitlements.unlockedSpeciesIds, speciesId],
-          },
-        }));
+      sellFish: (id) => {
+        const { fish, points } = get();
+        const result = evaluateSale(fish, points, id);
+        if (result.ok) set({ fish: result.fish, points: result.points, lastSale: { fish: result.sold, value: result.value } });
+        return result;
       },
 
-      syncUnlockedSpeciesIds: (speciesIds) =>
-        set((s) => ({
-          entitlements: {
-            ...s.entitlements,
-            unlockedSpeciesIds: Array.from(
-              new Set([STARTER_SPECIES_ID, ...s.entitlements.unlockedSpeciesIds, ...speciesIds]),
-            ),
-          },
-        })),
+      undoSale: () => {
+        const { lastSale, points, fish } = get();
+        if (!lastSale || points < lastSale.value) return false;
+        // Back in order of birth: the newest animal is found by `bornAt`, with ties to the later one.
+        const back = [...fish, lastSale.fish].sort((a, b) => a.bornAt - b.bornAt);
+        set({ fish: back, points: points - lastSale.value, lastSale: null });
+        return true;
+      },
+
+      // Each purchase reads the store afresh and writes once, so a double tap is refused the second
+      // time instead of paying twice.
+      buySpecies: (speciesId) => {
+        const { entitlements, points, settings } = get();
+        if (!SPECIES_ORDER.includes(speciesId)) return { ok: false, reason: 'already-yours' };
+        const result = evaluateSpeciesPurchase(entitlements.unlockedSpeciesIds, points, speciesId);
+        if (!result.ok) return result;
+        set({
+          points: result.points,
+          entitlements: { ...entitlements, unlockedSpeciesIds: result.unlocked },
+          settings: { ...settings, activeSpeciesId: speciesId },
+          lastSale: null,
+        });
+        return { ok: true };
+      },
+
+      placeThing: (thing, cell) => {
+        const { tank, points } = get();
+        const result = evaluateThingPurchase(tank, points, thing, cell);
+        if (!result.ok) return result;
+        set({ points: result.points, tank: { cells: tank.cells, decor: result.decor, spare: result.spare }, lastSale: null });
+        return { ok: true };
+      },
 
       setActiveSpecies: (speciesId) => {
         if (!get().entitlements.unlockedSpeciesIds.includes(speciesId)) return;
         set((s) => ({ settings: { ...s.settings, activeSpeciesId: speciesId } }));
       },
 
-      resetAll: () => set({ ...initialPersisted, lastMerge: null }),
+      resetAll: () => set((s) => ({ ...initialPersisted, synced: s.synced, lastMerge: null, lastSale: null })),
 
       // --- Debug-only actions (added post-M6a review; updated for the reward rearchitecture) ---
-      // TODO: remove or gate before EAS build submission.
       debugHatchFry: (now) =>
         set((s) => {
           const activeSpeciesId = resolveSpawnSpeciesId(s);
           const result = hatchFish(s.fish, 'fry', activeSpeciesId, now, () => generateFishId(now));
-          return { fish: result.fish };
+          return { fish: result.fish, earned: s.earned + fishValue(result.hatched) };
         }),
 
       debugHatchJuvenile: (now) =>
         set((s) => {
           const speciesId = pickRandomSpeciesId(resolveOwnedCatalogSpeciesIds(s));
           const result = hatchFish(s.fish, 'juvenile', speciesId, now, () => generateFishId(now));
-          return { fish: result.fish };
+          return { fish: result.fish, earned: s.earned + fishValue(result.hatched) };
         }),
+
+      debugLayEgg: (now) =>
+        set((s) => ({ eggs: [...s.eggs, { id: generateFishId(now), speciesId: resolveSpawnSpeciesId(s), stage: 'fry' as const, laidAt: now }] })),
+
+      debugAddPoints: (points) => set((s) => ({ points: s.points + points })),
     }),
     {
       name: APP.storageKey,
@@ -307,15 +369,20 @@ export const useAppStore = create<AppStore>()(
       // Only the persisted slice is written; `hydrated` and actions are recreated on boot.
       partialize: (s): PersistedState => ({
         fish: s.fish,
+        eggs: s.eggs,
+        points: s.points,
+        earned: s.earned,
         settings: s.settings,
         stats: s.stats,
         entitlements: s.entitlements,
         tank: s.tank,
         onboardingCompletedAt: s.onboardingCompletedAt,
+        synced: s.synced,
       }),
       onRehydrateStorage: () => (_state, error) => {
         if (error && __DEV__) console.warn('[store] rehydrate failed', error);
-        useAppStore.setState({ hydrated: true });
+        // Not again when another tab saved something: this also saves, and the tabs would keep waking each other.
+        if (!useAppStore.getState().hydrated) useAppStore.setState({ hydrated: true });
       },
     },
   ),
@@ -333,22 +400,6 @@ export const selectHydrated = (s: AppStore) => s.hydrated;
  * directly would: it is the one settings field that can name a species the user does not own.)
  */
 export const selectSpawnSpeciesId = (s: AppStore) => resolveSpawnSpeciesId(s);
-/**
- * The most recently hatched fish, or `null` on an empty collection. Shares the "max `bornAt`, ties
- * to the later array entry" tie rule with `applyPenalty` and `cureOneSickFish`, but **not** their
- * health filter: those two deliberately walk past fish of the wrong health (the penalty wants the
- * newest *healthy* one, the cure the newest *sick* one), while this is simply the newest fish there
- * is. Do not "unify" the three — the filters are the point of each.
- *
- * Returns an element of `fish` rather than a derived object, so a subscriber does not re-render on
- * every unrelated store write.
- *
- * Used by the Focus screen to name what the session just produced. It is derived rather than
- * recorded because a completed session's hatch *is* the newest fish by construction — carrying a
- * separate `lastHatchedFishId` would be a second source of truth for the same fact, and a
- * persisted-schema change for something already knowable.
- */
-export const selectNewestFish = (s: AppStore) =>
-  s.fish.length === 0
-    ? null
-    : s.fish.reduce((latest, f) => (f.bornAt >= latest.bornAt ? f : latest));
+/** The egg to open next, or `null`. */
+export const selectEgg = (s: AppStore) => s.eggs[0] ?? null;
+export const selectPoints = (s: AppStore) => s.points;

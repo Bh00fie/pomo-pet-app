@@ -8,6 +8,9 @@
 > The timer, penalty, reward, merge and purchase rules still hold. The checklist below has been
 > updated. The last commit with the 2D version is `1669127`. See `CLAUDE.md`.
 
+> **2026-12-27: getting into the App Store has its own page, [APP_STORE.md](APP_STORE.md).** The on-device checklist below is
+> still the thing to do first, and again in TestFlight.
+
 Status legend: [ ] not started · [~] in progress · [x] done
 
 Reordered from the original account-first sequence: everything through M6a is built and fully
@@ -16,14 +19,14 @@ you've used the finished app and decided you like it — see the decision gate b
 
 ## Platform lock-in (read before scaffolding)
 
-- **Pin `expo` to `~54.0.0` and never upgrade during the free phase.** The App Store build of
-  Expo Go only supports SDK 54; anything newer requires a paid-account dev build to even open.
-  Verify `expo --version` resolves to 54.x immediately after scaffolding, and confirm the project
-  opens in App Store Expo Go on your phone before writing any feature code (this is M0).
-- Animation stack is **Reanimated 4 + Skia** (both ship inside Expo Go) — not Lottie or Rive
-  (both require a paid-account dev client) and not Moti (incompatible with Reanimated 4 on SDK 54).
-- IAP is built against a **mock entitlement provider** for the whole free phase — full shop/paywall
-  UX, no real money, swapped for RevenueCat only after enrollment.
+- **Stay on the Expo SDK that the App Store's Expo Go opens.** Since September 2026 that is **SDK 58**
+  (it was 54 before), so the app moved to 58 on 2026-12-26: React Native 0.88, React 19.3, Node 22.13
+  or newer. On an iPhone, Expo Go asks you to sign in, with the same free Expo account as
+  `npx expo login` on the computer.
+- Animation is **Reanimated 4**, and the tank is three.js in a web view. Skia was removed. No Lottie,
+  Rive or Moti.
+- No real payments in the free phase. The shop takes points earned in the app. The demo payment
+  provider was removed; the last commit with it is `5812686`.
 
 ## M0 — Scaffold, gated  [~] built, awaiting the on-device gate
 
@@ -355,7 +358,8 @@ Deliberate, decided, and *not* bugs to be silently fixed later — revisit each 
   state any more; `applyPenalty` targets the most recently hatched fish and the only no-op left is
   an empty collection. That last case is reachable and correct — a user who abandons their very
   first session has nothing to sicken, and the abandonment is still counted in `stats`.
-- **Force-quitting while backgrounded escapes the penalty entirely.** `useTimerStore` is transient
+- *(Since 2026-12-27 the running session is saved, see `useSavedSession.ts`. It still escapes the penalty.)*
+  **Force-quitting while backgrounded escapes the penalty entirely.** `useTimerStore` is transient
   by design (M1), so `backgroundedAt` and the in-flight session die with the process; relaunching
   finds an idle timer and nothing to penalize. Same root cause as "a completed session is lost if
   force-quit", and the same fix — persisting the in-flight session — which was pencilled in as an
@@ -459,7 +463,7 @@ Shop, which is M6a's job. What remains is phone-only: the layout gate below.
   `useAquariumClock`'s `useFrameCallback` animates and draws battery while the user sits on Focus,
   Stats or Settings. The fix is to gate it on navigation focus, but whether it resumes cleanly is
   device-only — hence deferred rather than done blind, and now cheap to fold into M6a's UI work.
-- **Persisting the in-flight session is still not done.** M4's list called it an M5 item; M5 did
+- *(Done on 2026-12-27.)* **Persisting the in-flight session is still not done.** M4's list called it an M5 item; M5 did
   not do it, so force-quitting mid-session still both loses a completed reward and escapes the
   penalty. Unchanged in substance, just no longer scheduled — it needs its own decision alongside
   the open M4 penalty question rather than being slipped into a polish milestone.
@@ -653,45 +657,43 @@ in `useAppStore.ts`. It is an M6b/M7 task, not an optional one.
 
 ### Consolidated on-device checklist — everything to test on your phone, all six milestones
 
-Updated 2026-12-26 for the new screens. Work through it in order. Start with `npx expo start` and
-scan the QR with **App Store Expo Go**. Nothing here has run on an iPhone yet.
+Updated 2026-12-26 for the three tabs, eggs and points. Work through it in order. Run `npx expo login`,
+then `npx expo start`, and scan the QR code. Sign in to **App Store Expo Go** with the same account.
+Nothing here has run on an iPhone yet.
 
-The debug buttons in Settings are for steps 6, 7 and 9 only. Steps 2 to 5 test the real earn and
-penalty loop.
+The testing buttons (Settings, behind the button at the top right of My aquarium) are for steps 7 to
+10 only. Steps 2 to 6 test the real earn and penalty loop.
 
-1. **It opens.** Four tabs: Tank, Stats, Shop, Settings. The welcome screens show once and do not
-   come back on the next launch. The tank appears on the Tank tab and turns round once.
-2. **One full 25-minute session.** Start it and leave the phone on the Tank tab without touching it.
-   **Watch heat and battery:** note the battery level before and after, and feel the phone. **The
-   screen must stay on** the whole time, and no animal may fall ill. Note that Expo Go keeps the
-   screen on by itself while developing, so this does not yet prove a released app would. At the end,
-   the notification and the hatch both happen.
-3. **Timer.** Change the length with minus and plus. Pause, resume, give up. The time never drifts.
-   Take a break, then skip one.
-4. **Leaving early.** Start a session and switch to another app for more than 8 seconds. On return it
-   says "You left early" and one animal is unwell. Finish a session and it recovers. A Control Center
-   swipe or an absence under 8 seconds does nothing. Also lock the phone by hand for over 8 seconds
-   and decide whether that penalty feels right.
-5. **The tank.** Turn it all the way round with one finger. Pinch to zoom. Does it feel smooth? Do
-   the animals look right, and is every shark bigger than every clownfish? Force-quit and reopen: the
-   animals and the tank shape are still there.
-6. **Tap, then Merge.** Hatch three Fry of one kind with the debug button. Tap one: it and two others
-   get a ring. Press Merge once and watch. Then tap an animal with fewer than two like it, and check
-   the screen says why it cannot merge yet.
-7. **Adding squares.** Get enough animals for a spare square. Tap the squares button at the top left,
-   tap a dashed square, then tap a square of the tank to take it back. Try to split the tank in two:
-   it should refuse with a reason. Press Done. The shape survives a restart.
-8. **Day and night.** Press the button at the top right. Both looks must be easy to read. Press it
-   back to what the clock says, and check Settings shows automatic again. If you can, leave the app
-   open across 7:00 or 19:00.
-9. **Shop.** Buy a species, see the loading state, keep buying until a simulated failure, and check
-   it recovers. Make one active and hatch it. Check the pictures match the animals in the tank.
-   "Restore purchases" proves little with the mock (see below).
-10. **Session length and reward.** Under 50 minutes hatches a Fry of the active kind. 50 or more
-    hatches a Juvenile of any kind you own. The line under the clock says which.
-11. **Stats and Settings.** Stats with no history and with some. The debug buttons are reachable and
-    do not change Stats or cure a sick animal. Set "Less motion" to **Off** in the app while the iOS
-    Reduce Motion setting is **on**: full motion returns.
+1. **It opens.** Welcome screens once only. Three tabs: Timer, Past, My aquarium. The tank appears and
+   turns round once.
+2. **One full 25-minute session**, first of all. Leave the phone on the Timer tab without touching it.
+   **Watch heat and battery:** note the level before and after, and feel the phone. The screen must
+   stay on and no animal may fall ill. Expo Go keeps the screen on by itself while developing, so this
+   does not yet prove a released app would. At the end, the notification and the egg both appear.
+3. **The egg.** Hold a finger on it: it glows, the shape of the animal shows, it breaks open. Feel for
+   vibration as it warms and when it opens. On another egg, only tap, without holding: each tap warms
+   it a little and it cools slowly, so quick taps should open it too. Turn Haptics off and check the
+   vibration stops.
+4. **An unopened egg.** Finish a session, close the app completely without opening the egg, and open
+   it again. The egg is still there.
+5. **Leaving early and the cure.** Start a session and switch to another app for more than 8 seconds.
+   It says "You left early" and one animal is unwell. It cannot be sold. Finish a session and it
+   recovers. A Control Center swipe or under 8 seconds does nothing.
+6. **Locking the phone.** Lock it by hand during a session for more than 8 seconds, and decide whether
+   that penalty feels right.
+7. **The ruler.** Slide it and use minus and plus. It snaps to 5-minute steps, from 5 to 90. The line
+   under it changes at 50. Pause, resume, give up, take a break and skip one.
+8. **The tank and animals.** Turn it all the way round, pinch to zoom. Is it smooth? Is every shark
+   bigger than every clownfish? In My aquarium, tap an animal, merge three, and check the screen says
+   why fewer cannot merge.
+9. **Selling and buying.** Sell one and press Undo. Buy a thing and tap a square to place it. Buy a new
+   kind and check it hatches next. Try to buy something too dear. Restart: all of it is still there.
+10. **The squares.** In Shape, add a dashed square and take one back. A thing on it returns to you.
+    Try to split the tank in two: it refuses. The shape survives a restart.
+11. **Day and night.** The button at the top right of the Timer tab. Both looks must be easy to read.
+    Settings has Automatic, Day and Night. If you can, stay open across 7:00 or 19:00.
+12. **Past and Settings.** The month, the arrows, tapping a day. Set "Less motion" to **Off** while iOS
+    Reduce Motion is **on**: full motion returns. Check VoiceOver can open an egg.
 
 ### Known and accepted limitations at the close of M6a
 
@@ -989,6 +991,20 @@ passing** (346 before); `npx tsc --noEmit` clean; `npx expo-doctor` 18/18.
   been re-validated against ownership specifically because a persisted species id is not trusted,
   and this new path widened the same surface without the same guard. A one-line filter to
   catalog-known ids would close it; left alone as unreachable rather than added speculatively.
+
+---
+
+## 2026-12-26: eggs, three tabs, points, Expo SDK 58  [~] built and tested in a browser, not on an iPhone
+
+- Expo 54 to 58. Skia removed, icons are pictures.
+- One screen with one shared 3D tank and the tabs Timer, Past and My aquarium. The Tank, Stats, Shop
+  and Settings screens are gone.
+- A finished session lays an egg that you warm with a finger. An unopened egg is saved.
+- A ruler sets the session length. Past is a calendar of small tanks.
+- Points: sell animals, buy species and things for the floor. Dollar prices and the mock provider were
+  removed (last commit with them: `5812686`).
+- Saved data is at version 7. `npm test`: 724 tests in 35 files.
+- Next: the on-device checklist above.
 
 ---
 

@@ -1,4 +1,6 @@
+export { useSavedSession } from './useSavedSession';
 export { useStayAwake } from './useStayAwake';
+export { useTabTitle } from './useTabTitle';
 export { useTimer } from './useTimer';
 export type { UseTimerResult } from './useTimer';
 export { useTimerStore, durationMsForMode } from './useTimerStore';

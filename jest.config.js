@@ -19,6 +19,8 @@ process.env.TZ = 'America/New_York';
  */
 module.exports = {
   preset: 'jest-expo',
+  // Reanimated has native code that is not there under Jest. Its own resolver picks the version without it.
+  resolver: 'react-native-reanimated/jest/resolver',
   setupFilesAfterEnv: ['<rootDir>/jest.setup.js'],
   moduleNameMapper: {
     // Mirrors the `@/*` path alias in tsconfig.json.

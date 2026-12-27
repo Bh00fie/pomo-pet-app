@@ -157,3 +157,23 @@ describe('configureNotificationHandler', () => {
     });
   });
 });
+
+describe('in a browser', () => {
+  it('never asks and never notifies', async () => {
+    await jest.isolateModulesAsync(async () => {
+      const { Platform } = jest.requireActual('react-native') as typeof import('react-native');
+      const os = Platform.OS;
+      Platform.OS = 'web';
+      jest.doMock('react-native', () => ({ Platform }));
+      const api = require('expo-notifications') as { requestPermissionsAsync: jest.Mock; getPermissionsAsync: jest.Mock; scheduleNotificationAsync: jest.Mock };
+      const web = require('../notifications') as typeof import('../notifications');
+      expect(web.canNotify).toBe(false);
+      expect(await web.scheduleSessionEndNotification({ mode: 'focus', endsAt: Date.now() + 60_000 })).toBeNull();
+      expect(api.getPermissionsAsync).not.toHaveBeenCalled();
+      expect(api.requestPermissionsAsync).not.toHaveBeenCalled();
+      expect(api.scheduleNotificationAsync).not.toHaveBeenCalled();
+      Platform.OS = os;
+    });
+    jest.dontMock('react-native');
+  });
+});
