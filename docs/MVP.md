@@ -5,7 +5,8 @@
 ## Concept
 
 A Pomodoro timer where completed focus sessions hatch "fish" that can be merged into bigger fish,
-building a personal zoo/aquarium over time. Leaving the app mid-session harms
+building a personal zoo/aquarium over time. The home screen is a 3D glass tank with the clock on top.
+Leaving the app mid-session harms
 the pet (Forest-style accountability), which is the core retention hook.
 
 ## Platform & Stack
@@ -15,14 +16,18 @@ the pet (Forest-style accountability), which is the core retention hook.
   only happens after the free build is used and liked (see the decision gate in `PLAN.md`, M6a)
 - React Native + Expo, **pinned to SDK ~54** (the only version the App Store build of Expo Go
   supports — see `PLAN.md`), EAS Build/Submit for iOS packaging and store upload once paid
-- Animation: Reanimated 4 + Skia (both ship inside Expo Go). Not Lottie/Rive (need a paid-account
+- The tank is 3D (three.js in a web view, bundled, works offline and in Expo Go). It replaced the 2D
+  tank on 2026-12-26
+- Four tabs: Tank, Stats, Shop, Settings
+- Other animation: Reanimated 4 + Skia (both ship inside Expo Go). Not Lottie/Rive (need a paid-account
   dev client) and not Moti (incompatible with Reanimated 4 on SDK 54)
 - No custom backend — all state stored locally on-device (Zustand + AsyncStorage)
 
 ## MVP Feature Set (in scope)
 
 1. **Pomodoro timer** — start/pause/reset, customizable work and break lengths
-2. **One starter pet species** (e.g. a single fish type) with 3 growth stages (Fry/Juvenile/Elder)
+2. **One starter pet species** with 3 growth stages (Fry/Juvenile/Elder). There are now 15 species:
+   the starter and 14 to buy
 3. **Session → reward loop** — every completed session hatches exactly one new fish immediately.
    Which one depends only on the session's length: below `REWARDS.longSessionThresholdMinutes` a
    Fry of the active species, at or above it a Juvenile of a species drawn at random from every

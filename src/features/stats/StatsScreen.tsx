@@ -1,158 +1,129 @@
-import { StyleSheet, View } from 'react-native';
+import { View } from 'react-native';
 
 import { selectStats, useAppStore } from '@/store';
+import { makeStyles, radius, SAND_LAYERS, spacing } from '@/theme';
 import { Card, Screen, Text } from '@/ui';
-import { colors, radius, spacing } from '@/theme';
 import { getTodayFocusMs, getWeeklyFocus } from './stats';
 
-const WEEKDAY_LABELS = ['S', 'M', 'T', 'W', 'T', 'F', 'S'];
-/** Floor for the chart's own height. The track grows past this to fill whatever vertical space
- *  the screen has left over (see `weekCard`), so bar heights are a *fraction of the track*, not
- *  an absolute pixel count — otherwise the bars would stay 64pt tall in a 300pt-tall card. */
-const BAR_MIN_TRACK_HEIGHT = 64;
-/** A zero-focus day still draws a visible stub so the day reads as "nothing", not "missing". */
-const BAR_ZERO_HEIGHT = 3;
-/** Smallest non-zero bar, as a percentage of the track, so a 2-minute day is still visible. */
-const BAR_MIN_PERCENT = 4;
+const WEEKDAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+/** One layer of sand in a jar. */
+const LAYER_MS = 25 * 60_000;
+/** A jar holds at least this much, so one short session does not fill it to the brim. */
+const SMALLEST_JAR_MS = 4 * LAYER_MS;
 
-function formatHours(ms: number): string {
-  const hours = ms / 3_600_000;
-  return `${hours.toFixed(1)}h`;
-}
-
-function formatMinutes(ms: number): string {
-  return `${Math.round(ms / 60_000)}m`;
+/** "50 min", or "2 h 5 min" from an hour up. */
+function duration(ms: number): string {
+  const minutes = Math.round(ms / 60_000);
+  if (minutes < 60) return `${minutes} min`;
+  return minutes % 60 === 0 ? `${minutes / 60} h` : `${Math.floor(minutes / 60)} h ${minutes % 60} min`;
 }
 
 /**
- * M5 — real numbers, no placeholders. This component holds no date-bucketing logic of its own:
- * `getWeeklyFocus`/`getTodayFocusMs` (`./stats.ts`) are the pure, unit-tested functions that turn
- * `stats.focusMsByDate` into "today" and "the last 7 days" — same discipline as the timer machine
- * and `src/features/streak/streak.ts`. Rendering only.
+ * The numbers. Each of the last seven days is a jar, and every 25 minutes of focus adds a layer of
+ * the same sand that lies in the tank.
+ *
+ * There is no date arithmetic here. `getWeeklyFocus` and `getTodayFocusMs` (`stats.ts`) do that and
+ * have the tests for it.
  */
 export function StatsScreen() {
+  const styles = useStyles();
   const stats = useAppStore(selectStats);
   const now = new Date();
-  const todayFocusMs = getTodayFocusMs(stats.focusMsByDate, now);
   const week = getWeeklyFocus(stats.focusMsByDate, now);
-  const weekMaxMs = Math.max(1, ...week.map((d) => d.focusMs));
+  const jar = Math.max(SMALLEST_JAR_MS, ...week.map((d) => d.focusMs));
 
   return (
-    <Screen>
-      <Text variant="title">Stats</Text>
-
-      <View style={styles.grid}>
-        <Card style={styles.tile}>
-          <Text variant="caption" color="textMuted">
-            TODAY
-          </Text>
-          <Text variant="title" style={styles.tileValue}>{formatMinutes(todayFocusMs)}</Text>
-        </Card>
-        <Card style={styles.tile}>
-          <Text variant="caption" color="textMuted">
-            CURRENT STREAK
-          </Text>
-          <Text variant="title" style={styles.tileValue}>{stats.currentStreak}d</Text>
-        </Card>
-        <Card style={styles.tile}>
-          <Text variant="caption" color="textMuted">
-            ALL-TIME FOCUS
-          </Text>
-          <Text variant="title" style={styles.tileValue}>{formatHours(stats.totalFocusMs)}</Text>
-        </Card>
-        <Card style={styles.tile}>
-          <Text variant="caption" color="textMuted">
-            SESSIONS
-          </Text>
-          <Text variant="title" style={styles.tileValue}>{stats.completedSessions}</Text>
-        </Card>
+    <Screen title="Stats">
+      <View style={styles.pair}>
+        <Figure label="Today" value={duration(getTodayFocusMs(stats.focusMsByDate, now))} />
+        <Figure label="Streak" value={`${stats.currentStreak} ${stats.currentStreak === 1 ? 'day' : 'days'}`} />
       </View>
 
-      <Card style={styles.weekCard}>
-        <Text variant="label" color="textMuted">
-          LAST 7 DAYS
+      <Card style={styles.week}>
+        <Text variant="heading">The last seven days</Text>
+        <Text variant="small" color="inkSoft">
+          Every 25 minutes adds a layer of sand.
         </Text>
-        <View style={styles.bars} accessibilityRole="none">
-          {week.map((day) => {
-            const heightRatio = day.focusMs / weekMaxMs;
-            const barHeight =
-              day.focusMs === 0
-                ? BAR_ZERO_HEIGHT
-                : (`${Math.max(BAR_MIN_PERCENT, heightRatio * 100)}%` as const);
-            const weekday = WEEKDAY_LABELS[day.weekday];
-            return (
-              <View key={day.dateKey} style={styles.barColumn}>
-                <View style={styles.barTrack}>
-                  <View
-                    style={[
-                      styles.bar,
-                      { height: barHeight },
-                      day.isToday ? styles.barToday : styles.barPast,
-                    ]}
-                  />
-                </View>
-                <Text variant="caption" color={day.isToday ? 'coral' : 'textFaint'}>
-                  {weekday}
-                </Text>
+        <View style={styles.jars}>
+          {week.map((day) => (
+            <View
+              key={day.dateKey}
+              style={styles.day}
+              accessible
+              accessibilityLabel={`${WEEKDAYS[day.weekday]}, ${duration(day.focusMs)}`}
+            >
+              <View style={[styles.jar, day.isToday && styles.jarToday]}>
+                {layers(day.focusMs).map((ms, i) => (
+                  <View key={i} style={{ height: `${(ms / jar) * 100}%`, backgroundColor: SAND_LAYERS[i % SAND_LAYERS.length] }} />
+                ))}
               </View>
-            );
-          })}
+              <Text variant="small" color={day.isToday ? 'ink' : 'inkSoft'}>
+                {WEEKDAYS[day.weekday]}
+              </Text>
+            </View>
+          ))}
         </View>
       </Card>
 
-      <Card style={styles.abandonedCard}>
-        <Text variant="caption" color="textMuted">
-          LEFT EARLY
-        </Text>
-        <Text variant="heading" style={styles.tileValue}>{stats.abandonedSessions}</Text>
+      <Card style={styles.list}>
+        <Row label="All your focus" value={duration(stats.totalFocusMs)} />
+        <Row label="Sessions finished" value={String(stats.completedSessions)} />
+        <Row label="Longest streak" value={`${stats.longestStreak} ${stats.longestStreak === 1 ? 'day' : 'days'}`} />
+        <Row label="Left early" value={String(stats.abandonedSessions)} />
       </Card>
     </Screen>
   );
 }
 
-const styles = StyleSheet.create({
-  grid: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: spacing.md,
-    marginTop: spacing.lg,
-  },
-  tile: { flexGrow: 1, flexBasis: '45%' },
-  /** Tabular figures so the four tiles' numbers line up as a grid and none of them shifts width
-   *  as the value changes — same reason the Focus screen's clock uses them. */
-  tileValue: { fontVariant: ['tabular-nums'] },
-  /**
-   * `flex: 1` is what makes this screen fill the device rather than stopping two-thirds of the way
-   * down. Everything here is fixed-height — four stat tiles, a chart, a counter — so on a 6.1"
-   * phone the content ran ~470pt against ~698pt of usable height and left ~230pt of dead space
-   * below the LEFT EARLY card. The 7-day chart is the one element that genuinely reads better
-   * taller, so it absorbs the slack and the counter card gets pushed to the bottom where it
-   * belongs. `Screen` does not scroll (CLAUDE.md's recurring rule), and this screen still does not
-   * need to: the chart shrinks to `BAR_MIN_TRACK_HEIGHT` before anything can be clipped.
-   */
-  weekCard: { marginTop: spacing.lg, flex: 1 },
-  bars: {
+/** Splits a day into layers of 25 minutes, the last one shorter. */
+function layers(ms: number): number[] {
+  const out: number[] = [];
+  for (let left = ms; left > 0; left -= LAYER_MS) out.push(Math.min(left, LAYER_MS));
+  return out;
+}
+
+function Figure({ label, value }: { label: string; value: string }) {
+  const styles = useStyles();
+  return (
+    <Card style={styles.figure}>
+      <Text color="inkSoft">{label}</Text>
+      <Text variant="title" style={styles.number} numberOfLines={1} adjustsFontSizeToFit>
+        {value}
+      </Text>
+    </Card>
+  );
+}
+
+function Row({ label, value }: { label: string; value: string }) {
+  const styles = useStyles();
+  return (
+    <View style={styles.row}>
+      <Text>{label}</Text>
+      <Text variant="label">{value}</Text>
+    </View>
+  );
+}
+
+const useStyles = makeStyles((colors) => ({
+  pair: { flexDirection: 'row', gap: spacing.md },
+  figure: { flex: 1, gap: 0 },
+  number: { fontSize: 34, lineHeight: 40 },
+  /** Takes whatever height is left, so the screen reaches the tab bar on a tall phone. */
+  week: { flexGrow: 1, gap: 0 },
+  jars: { flexGrow: 1, minHeight: 190, flexDirection: 'row', gap: spacing.sm, marginTop: spacing.lg },
+  day: { flex: 1, alignItems: 'center', gap: spacing.xs },
+  /** `column-reverse`, so the first layer lies on the bottom like real sand. */
+  jar: {
     flex: 1,
-    flexDirection: 'row',
-    // `stretch`, not `flex-end`: each column has to be full height for its track to flex.
-    alignItems: 'stretch',
-    justifyContent: 'space-between',
-    minHeight: BAR_MIN_TRACK_HEIGHT + spacing.xl,
-    marginTop: spacing.sm,
+    alignSelf: 'stretch',
+    flexDirection: 'column-reverse',
+    overflow: 'hidden',
+    borderRadius: radius.sm + 2,
+    borderWidth: 2.5,
+    borderColor: colors.inkSoft,
+    backgroundColor: colors.seaSoft,
   },
-  barColumn: { alignItems: 'center', gap: spacing.xs, flex: 1 },
-  barTrack: {
-    flex: 1,
-    width: 18,
-    justifyContent: 'flex-end',
-  },
-  bar: { width: '100%', borderRadius: radius.sm },
-  barPast: { backgroundColor: colors.surfaceRaised },
-  barToday: { backgroundColor: colors.coral },
-  abandonedCard: {
-    marginTop: spacing.lg,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-  },
-});
+  jarToday: { borderColor: colors.ink },
+  list: { gap: spacing.md },
+  row: { flexDirection: 'row', justifyContent: 'space-between' },
+}));

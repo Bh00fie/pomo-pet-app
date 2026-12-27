@@ -10,6 +10,9 @@ Parked ideas from planning discussions — not in scope until MVP has shipped an
 - **Home screen widget** — shows pet growth + today's progress
 - **Achievements/badges** — first 10hrs, 7-day streak, night owl, etc.
 - **Currency system separate from fish** — coins earned per minute focused, spent on cosmetics only
+- **Value points: sell animals, buy coral, caves and tank shapes** — the user's idea. Animals already
+  have a value, and the total already decides how many squares the tank may have. Points, selling and
+  buying decorations are not built
 
 ## v2+ — bigger investment, only if there's traction
 

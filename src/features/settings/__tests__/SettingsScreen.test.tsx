@@ -1,17 +1,19 @@
 /**
- * The Settings screen's **debug panel** (added post-M6a review, updated for the reward
- * rearchitecture — see CLAUDE.md), plus the one thing about this screen that is not covered
- * anywhere else: that it can actually be reached.
- *
- * The store-level tests in `src/store/__tests__/useAppStore.test.ts` already pin what
- * `debugHatchFry`/`debugHatchJuvenile` *do*. What they cannot see is the wiring: a button labelled
- * "Hatch a Golden Koi Fry" that hands over a Coral Tetra because the label read
- * `settings.activeSpeciesId` while the action re-validated it against entitlements. Both are
- * invisible to a pure-logic test and both are exactly the kind of thing the user would then
- * mis-diagnose as a store bug on device.
+ * The Settings screen: that each control changes the setting it names, and that the testing buttons
+ * hatch what they say. The store's own tests cover what the actions do; what they cannot see is a
+ * button wired to the wrong one, or one whose label names a different animal than you get.
  */
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
 import React from 'react';
+import { Alert } from 'react-native';
+
+// Skia needs a WebAssembly build that Jest does not load. This screen only uses it for icons.
+jest.mock('@shopify/react-native-skia', () => ({
+  __esModule: true,
+  Canvas: () => null,
+  Group: () => null,
+  Path: () => null,
+}));
 
 import { GOLDEN_KOI_SPECIES_ID, STARTER_SPECIES_ID } from '@/features/pet/model';
 import { useAppStore } from '@/store';
@@ -24,16 +26,47 @@ beforeEach(() => {
   useAppStore.setState({ hydrated: true });
 });
 
-describe('SettingsScreen — debug panel wiring (post-M6a review, reward-rearchitecture update)', () => {
-  it('labels itself as testing-only so it can never be mistaken for a shipped feature', async () => {
+describe('SettingsScreen: the look', () => {
+  it('starts on automatic and saves a choice', async () => {
     await render(<SettingsScreen />);
-    expect(screen.getByText(/DEBUG — TESTING ONLY/)).toBeTruthy();
+    expect(screen.getByLabelText('Look: Automatic').props.accessibilityState.selected).toBe(true);
+
+    await fireEvent.press(screen.getByLabelText('Look: Night'));
+    expect(useAppStore.getState().settings.look).toBe('night');
+
+    await fireEvent.press(screen.getByLabelText('Look: Automatic'));
+    expect(useAppStore.getState().settings.look).toBe('auto');
   });
 
-  it('no longer offers XP or cap controls — that mechanic does not exist anymore', async () => {
+  it('changes the break in steps of five, and not below five', async () => {
     await render(<SettingsScreen />);
-    expect(screen.queryByText(/XP/)).toBeNull();
-    expect(screen.queryByText(/Cap all fish/)).toBeNull();
+    expect(screen.getByLabelText('Shorter break').props.accessibilityState.disabled).toBe(true);
+
+    await fireEvent.press(screen.getByLabelText('Longer break'));
+    expect(useAppStore.getState().settings.shortBreakMinutes).toBe(10);
+    expect(useAppStore.getState().settings.workMinutes).toBe(25);
+  });
+});
+
+describe('SettingsScreen: the testing buttons', () => {
+  it('says they are for testing', async () => {
+    await render(<SettingsScreen />);
+    expect(screen.getByText('For testing only')).toBeTruthy();
+  });
+
+  it('asks before deleting everything', async () => {
+    const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => {});
+    useAppStore.getState().debugHatchFry(0);
+    await render(<SettingsScreen />);
+
+    await fireEvent.press(screen.getByText('Start all over'));
+    expect(fish()).toHaveLength(1); // nothing is gone yet
+
+    const buttons = alert.mock.calls[0]![2]!;
+    expect(buttons.find((b) => b.style === 'cancel')!.onPress).toBeUndefined();
+    await act(async () => buttons.find((b) => b.style === 'destructive')!.onPress!());
+    expect(fish()).toHaveLength(0);
+    alert.mockRestore();
   });
 
   it('hatches a Fry of the active species when its button is pressed', async () => {
@@ -89,7 +122,7 @@ describe('SettingsScreen — debug panel wiring (post-M6a review, reward-rearchi
   it('hatches a Juvenile of some owned species when the random-species button is pressed', async () => {
     await render(<SettingsScreen />);
 
-    await fireEvent.press(screen.getByText('Hatch a Juvenile (random species)'));
+    await fireEvent.press(screen.getByText('Hatch a random Juvenile'));
 
     expect(fish()).toHaveLength(1);
     expect(fish()[0].stage).toBe('juvenile');
@@ -101,7 +134,7 @@ describe('SettingsScreen — debug panel wiring (post-M6a review, reward-rearchi
     await render(<SettingsScreen />);
 
     await fireEvent.press(screen.getByText('Hatch a Coral Tetra Fry'));
-    await fireEvent.press(screen.getByText('Hatch a Juvenile (random species)'));
+    await fireEvent.press(screen.getByText('Hatch a random Juvenile'));
 
     expect(useAppStore.getState().stats).toEqual(before);
   });

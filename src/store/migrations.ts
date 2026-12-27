@@ -1,6 +1,7 @@
 // Submodule import (not the `@/features/pet` barrel) — the barrel pulls in `useSessionReward`,
 // which imports the store, which imports this file. Same reason as in `useAppStore.ts`.
 import { STARTER_SPECIES_ID } from '@/features/pet/model';
+import { STARTER_CELLS } from '@/features/tank/plan';
 import type { PersistedState } from './types';
 
 /**
@@ -8,7 +9,7 @@ import type { PersistedState } from './types';
  * matching entry to `migrations`. Versioned from commit one on purpose (docs/PLAN.md M0) —
  * retrofitting migrations onto already-shipped user data is the expensive version of this problem.
  */
-export const SCHEMA_VERSION = 5;
+export const SCHEMA_VERSION = 6;
 
 /** The placeholder species id shipped in the v1 default `entitlements.unlockedSpeciesIds`. It
  *  never matched a real species — the species catalog did not exist until M2 — so any stored copy
@@ -121,6 +122,22 @@ export const migrations: Record<number, Migration> = {
       return rest;
     });
     return { ...s, fish };
+  },
+
+  /**
+   * v5 → v6 (the 3D tank). Adds `settings.look`, which starts on `'auto'` for everybody, and
+   * `tank.cells`, the shape of the tank. Someone who already has animals gets the same starting
+   * tank as a new user, plus whatever extra squares their animals are worth: that number is worked
+   * out from the animals (`squaresAllowed`), so it needs no saved field of its own.
+   */
+  5: (state) => {
+    if (typeof state !== 'object' || state === null) return state;
+    const s = state as Record<string, unknown>;
+    return {
+      ...s,
+      settings: { ...((s.settings ?? {}) as Record<string, unknown>), look: 'auto' },
+      tank: { cells: STARTER_CELLS.map((c) => [...c]) },
+    };
   },
 };
 

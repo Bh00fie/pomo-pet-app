@@ -42,6 +42,12 @@ interface TimerStore {
    * produce) to know specifically when to sicken a fish.
    */
   lastPenaltyToken: number;
+  /**
+   * True while the screen shows a session that ended because the user stayed away too long, as
+   * opposed to one they gave up on. Both are `abandoned`, but only this one made an animal unwell,
+   * so the tank screen has to say something different.
+   */
+  leftEarly: boolean;
 
   dispatch: (event: TimerEvent) => void;
   start: (options?: { mode?: TimerMode; durationMs?: number }) => void;
@@ -111,6 +117,7 @@ export const useTimerStore = create<TimerStore>()((set, get) => {
     notificationId: null,
     backgroundedAt: null,
     lastPenaltyToken: 0,
+    leftEarly: false,
 
     dispatch: (event) => {
       const before = get().timer;
@@ -118,7 +125,7 @@ export const useTimerStore = create<TimerStore>()((set, get) => {
       // `transition` returns the same reference for no-op events; skip the render and the effect.
       if (next === before) return;
 
-      set({ timer: next });
+      set(next.status === 'abandoned' ? { timer: next } : { timer: next, leftEarly: false });
 
       const scheduleChanged = next.endsAt !== before.endsAt || next.status !== before.status;
       if (scheduleChanged) void syncNotification(next);
@@ -211,7 +218,7 @@ export const useTimerStore = create<TimerStore>()((set, get) => {
         // `running` at this point can be abandoned.
         if (get().timer.status === 'running') {
           get().dispatch({ type: 'ABANDON', now });
-          set((s) => ({ lastPenaltyToken: s.lastPenaltyToken + 1 }));
+          set((s) => ({ lastPenaltyToken: s.lastPenaltyToken + 1, leftEarly: true }));
         }
         return;
       }

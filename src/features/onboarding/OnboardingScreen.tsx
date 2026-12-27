@@ -1,80 +1,97 @@
-import { ScrollView, StyleSheet, View } from 'react-native';
+import { ScrollView, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { APP } from '@/config';
+import type { SpeciesId, Stage } from '@/features/pet/model';
+import { AnimalPicture } from '@/features/tank/AnimalPicture';
 import { useAppStore } from '@/store';
-import { radius, spacing } from '@/theme';
-import { Button, Card, Screen, Text } from '@/ui';
+import { makeStyles, radius, spacing } from '@/theme';
+import { Button, Text } from '@/ui';
 
 interface Step {
-  emoji: string;
   title: string;
   body: string;
+  animals: { speciesId: SpeciesId; stage: Stage; size: number }[];
 }
 
-const STEPS: Step[] = [
-  { emoji: '⏳', title: 'Focus', body: 'Run a Pomodoro session on the Focus tab.' },
+const STEPS: readonly Step[] = [
   {
-    emoji: '🐟',
-    title: 'Hatch a fish',
-    body: 'Every completed session hatches a new fish. Longer sessions hatch bigger ones.',
+    title: 'Focus hatches an egg',
+    body: 'Every session you finish gives you one animal. From 50 minutes it is one size bigger.',
+    animals: [{ speciesId: 'coral-tetra', stage: 'fry', size: 62 }],
   },
-  { emoji: '✨', title: 'Merge', body: 'Collect three same-stage fish and merge them into the next stage.' },
   {
-    emoji: '⚠️',
-    title: "Don't leave early",
-    body: 'Backgrounding the app during a session makes a fish sick — finish what you start.',
+    title: 'Three become one',
+    body: 'Tap an animal. If you have three alike, they merge into a bigger one.',
+    animals: [
+      { speciesId: 'clownfish', stage: 'fry', size: 30 },
+      { speciesId: 'clownfish', stage: 'fry', size: 30 },
+      { speciesId: 'clownfish', stage: 'fry', size: 30 },
+    ],
+  },
+  {
+    title: 'Your tank grows',
+    body: 'The more your animals are worth, the more squares you can add. Drag to look all the way round.',
+    animals: [{ speciesId: 'turtle', stage: 'elder', size: 88 }],
+  },
+  {
+    title: 'Stay with it',
+    body: 'Leave the app during a session and one animal falls ill. The next session you finish makes it better.',
+    animals: [{ speciesId: 'octopus', stage: 'juvenile', size: 78 }],
   },
 ];
 
-/**
- * First-launch-only explainer for the core loop (docs/PLAN.md M5). Shown as a full-screen
- * overlay from `app/_layout.tsx` while `onboardingCompletedAt` is `null`; dismissing it calls
- * `completeOnboarding()` (already in the store since M0) and it never shows again — there is
- * deliberately no way to re-trigger it from Settings, per the M5 spec.
- */
+/** Shown once, on the first launch (see `app/_layout.tsx`). The four things you cannot guess. */
 export function OnboardingScreen() {
+  const styles = useStyles();
+  const insets = useSafeAreaInsets();
   const completeOnboarding = useAppStore((s) => s.completeOnboarding);
 
   return (
-    <Screen>
-      <ScrollView
-        style={styles.body}
-        contentContainerStyle={styles.bodyContent}
-        showsVerticalScrollIndicator={false}
-      >
-        <Text variant="caption" color="textMuted">
-          WELCOME TO
+    <View style={[styles.root, { paddingTop: insets.top, paddingBottom: insets.bottom + spacing.md }]}>
+      <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
+        <Text variant="title" style={styles.name}>
+          {APP.name}
         </Text>
-        <Text variant="title">{APP.name}</Text>
-        <Text color="textMuted" style={styles.intro}>
-          A Pomodoro timer that fills a personal aquarium as you focus.
-        </Text>
+        <Text style={styles.intro}>A focus timer with a tank full of animals that you earn.</Text>
 
-        <View style={styles.steps}>
-          {STEPS.map((step) => (
-            <Card key={step.title} style={styles.step}>
-              <Text variant="heading">
-                {step.emoji} {step.title}
-              </Text>
-              <Text color="textMuted">{step.body}</Text>
-            </Card>
-          ))}
-        </View>
+        {STEPS.map((step) => (
+          <View key={step.title} style={styles.step}>
+            <View style={styles.picture}>
+              {step.animals.map((a, i) => (
+                <AnimalPicture key={i} speciesId={a.speciesId} stage={a.stage} size={a.size} />
+              ))}
+            </View>
+            <View style={styles.words}>
+              <Text variant="heading">{step.title}</Text>
+              <Text color="inkSoft">{step.body}</Text>
+            </View>
+          </View>
+        ))}
       </ScrollView>
 
-      <Button label="Get started" onPress={completeOnboarding} style={styles.cta} />
-    </Screen>
+      <Button label="Fill my tank" onPress={completeOnboarding} />
+    </View>
   );
 }
 
-const styles = StyleSheet.create({
-  // Scrollable rather than a fixed centered block — four cards plus intro copy should fit most
-  // screens without scrolling, but nothing here should be able to clip content off-screen on a
-  // smaller device (verifying that is phone-only, same as every other layout in this app).
-  body: { flex: 1 },
-  bodyContent: { justifyContent: 'center', flexGrow: 1, gap: spacing.sm },
-  intro: { marginBottom: spacing.lg },
-  steps: { gap: spacing.md },
-  step: { borderRadius: radius.lg, gap: spacing.xs },
-  cta: { marginBottom: spacing.xl },
-});
+const useStyles = makeStyles((colors) => ({
+  root: { flex: 1, backgroundColor: colors.room, paddingHorizontal: spacing.lg },
+  content: { flexGrow: 1, justifyContent: 'center', gap: spacing.lg, paddingVertical: spacing.lg },
+  name: { fontSize: 52, lineHeight: 56, letterSpacing: -1.2 },
+  intro: { fontSize: 19, lineHeight: 26, marginTop: -spacing.sm, marginBottom: spacing.sm },
+  step: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
+  picture: {
+    width: 108,
+    height: 96,
+    borderRadius: radius.lg,
+    backgroundColor: colors.seaSoft,
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    alignItems: 'center',
+    justifyContent: 'center',
+    alignContent: 'center',
+    gap: 2,
+  },
+  words: { flex: 1, gap: 2 },
+}));

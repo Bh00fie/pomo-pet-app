@@ -12,12 +12,11 @@ export {
   stageIndex,
   isMaxStage,
   nextStage,
-  mostRecentFish,
 } from './model';
-export type { Fish, FishHealth, SpeciesId, Stage, Species, StageVisualParams } from './model';
-export { buildFishGeometry } from './geometry';
-export type { FishGeometry, FinShape, FinSegment, Point, StripeBand } from './geometry';
-export { hslToHex } from './color';
+export type { Fish, FishHealth, SpeciesId, Stage, Species } from './model';
+export { fishValue, totalValue } from './value';
+export { pickAlike } from './trio';
+export { fullName, hatchHeadline, STAGE_LABELS, withArticle } from './names';
 export {
   applySessionReward,
   classifySessionLength,

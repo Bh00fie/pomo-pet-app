@@ -454,3 +454,72 @@ describe('debug actions (post-M6a review, updated for the reward rearchitecture)
     });
   });
 });
+
+describe('the tank', () => {
+  const START = [
+    [0, 0], [1, 0], [2, 0],
+    [0, 1], [1, 1], [2, 1],
+  ];
+  const fry = (id: string) => createFish(STARTER_SPECIES_ID, 0, id);
+
+  it('starts three squares by two', () => {
+    expect(useAppStore.getState().tank.cells).toEqual(START);
+  });
+
+  it('refuses a new square when none are left', () => {
+    const result = useAppStore.getState().toggleTankSquare([3, 0]);
+
+    expect(result).toEqual({ ok: false, reason: 'none-left' });
+    expect(useAppStore.getState().tank.cells).toEqual(START);
+  });
+
+  it('allows one more square once the animals are worth two', () => {
+    useAppStore.setState({ fish: [fry('a'), fry('b')] });
+
+    expect(useAppStore.getState().toggleTankSquare([3, 0]).ok).toBe(true);
+    expect(useAppStore.getState().tank.cells).toEqual([...START, [3, 0]]);
+    expect(useAppStore.getState().toggleTankSquare([3, 1])).toEqual({ ok: false, reason: 'none-left' });
+  });
+
+  it('tells subscribers about a merge in the same update that removes the three animals', () => {
+    useAppStore.setState({ fish: [fry('a'), fry('b'), fry('c')] });
+    const seen: { count: number; from: string[] | undefined }[] = [];
+    const stop = useAppStore.subscribe((s) => seen.push({ count: s.fish.length, from: s.lastMerge?.from }));
+
+    useAppStore.getState().mergeFish(['a', 'b', 'c'], 1_700_000_000_000);
+    stop();
+
+    expect(seen).toEqual([{ count: 1, from: ['a', 'b', 'c'] }]);
+    expect(useAppStore.getState().lastMerge?.id).toBe(useAppStore.getState().fish[0].id);
+  });
+
+  it('leaves lastMerge empty after a refused merge', () => {
+    useAppStore.setState({ fish: [fry('a'), fry('b')] });
+
+    useAppStore.getState().mergeFish(['a', 'b'], 1_700_000_000_000);
+
+    expect(useAppStore.getState().lastMerge).toBeNull();
+  });
+
+  it('saves the tank but not the last merge', () => {
+    useAppStore.setState({ fish: [fry('a'), fry('b'), fry('c')] });
+    useAppStore.getState().mergeFish(['a', 'b', 'c'], 1_700_000_000_000);
+
+    const saved = useAppStore.persist.getOptions().partialize!(useAppStore.getState()) as object;
+
+    expect(Object.keys(saved).sort()).toEqual(
+      ['entitlements', 'fish', 'onboardingCompletedAt', 'settings', 'stats', 'tank'],
+    );
+  });
+
+  it('goes back to the starting tank on reset', () => {
+    useAppStore.setState({ fish: [fry('a'), fry('b'), fry('c')] });
+    useAppStore.getState().toggleTankSquare([3, 0]);
+    useAppStore.getState().mergeFish(['a', 'b', 'c'], 1_700_000_000_000);
+
+    useAppStore.getState().resetAll();
+
+    expect(useAppStore.getState().tank.cells).toEqual(START);
+    expect(useAppStore.getState().lastMerge).toBeNull();
+  });
+});
