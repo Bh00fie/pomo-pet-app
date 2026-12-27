@@ -13,6 +13,7 @@ import { formatClock } from '@/features/timer/machine';
 import { selectFish, selectSettings, selectSpawnSpeciesId, selectStats, useAppStore } from '@/store';
 import { makeStyles, spacing, useLayout } from '@/theme';
 import { Button, Text } from '@/ui';
+import { FullScreenButton } from './FullScreenButton';
 import { LookButton } from './LookButton';
 import { UNDER_CLOCK } from './room';
 
@@ -75,7 +76,10 @@ export function TimerScreen({ timer, ready, bottom }: TimerScreenProps) {
       <View style={{ paddingTop: insets.top + spacing.xs }} pointerEvents="box-none">
         <View style={styles.bar} pointerEvents="box-none">
           {row}
-          <LookButton />
+          <View style={styles.corner}>
+            <FullScreenButton />
+            <LookButton />
+          </View>
         </View>
         {face()}
       </View>
@@ -156,6 +160,7 @@ function Say({ title, body }: { title: string; body: string }) {
 const useStyles = makeStyles(() => ({
   root: { position: 'absolute', left: 0, right: 0, top: 0, bottom: 0, justifyContent: 'space-between' },
   bar: { height: 44, marginLeft: spacing.xl, marginRight: spacing.md, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  corner: { flexDirection: 'row', gap: spacing.xs },
   time: { alignItems: 'center', gap: spacing.sm },
   under: { alignSelf: 'stretch', alignItems: 'center' },
   column: { position: 'absolute', top: 0, justifyContent: 'center' },

@@ -81,9 +81,10 @@ Then pick the build and press Add for Review. After Apple says yes, you release 
 - **Locking the phone counts as leaving** after 8 seconds. The app keeps the screen on, so it only happens when someone
   presses the side button. New users may find that unfair. Telling the two apart needs a small piece of iPhone code that
   Expo Go cannot run, so it can only be built and tried once TestFlight works.
-- Force-quitting during a session escapes the penalty, and force-quitting a finished one loses its egg.
+- Closing the app completely during a session and staying away loses that session, but no animal falls ill.
 
 ## Making the pictures again
 
 `docs/store` was made from the app's real screens, run in a browser with sample data. After a visible change they have to
-be made again, because Apple wants pictures of the app as it is.
+be made again, because Apple wants pictures of the app as it is. The browser has a full screen button that the app does not
+have, so set `document.fullscreenEnabled` to false first.

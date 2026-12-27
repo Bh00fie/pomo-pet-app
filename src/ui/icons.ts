@@ -9,6 +9,8 @@ export const ICONS = {
   close: require('../../assets/icons/close.png'),
   minus: require('../../assets/icons/minus.png'),
   plus: require('../../assets/icons/plus.png'),
+  grow: require('../../assets/icons/grow.png'),
+  shrink: require('../../assets/icons/shrink.png'),
 } as const;
 
 export type IconName = keyof typeof ICONS;

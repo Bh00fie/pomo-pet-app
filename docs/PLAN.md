@@ -358,7 +358,8 @@ Deliberate, decided, and *not* bugs to be silently fixed later — revisit each 
   state any more; `applyPenalty` targets the most recently hatched fish and the only no-op left is
   an empty collection. That last case is reachable and correct — a user who abandons their very
   first session has nothing to sicken, and the abandonment is still counted in `stats`.
-- **Force-quitting while backgrounded escapes the penalty entirely.** `useTimerStore` is transient
+- *(Since 2026-12-27 the running session is saved, see `useSavedSession.ts`. It still escapes the penalty.)*
+  **Force-quitting while backgrounded escapes the penalty entirely.** `useTimerStore` is transient
   by design (M1), so `backgroundedAt` and the in-flight session die with the process; relaunching
   finds an idle timer and nothing to penalize. Same root cause as "a completed session is lost if
   force-quit", and the same fix — persisting the in-flight session — which was pencilled in as an
@@ -462,7 +463,7 @@ Shop, which is M6a's job. What remains is phone-only: the layout gate below.
   `useAquariumClock`'s `useFrameCallback` animates and draws battery while the user sits on Focus,
   Stats or Settings. The fix is to gate it on navigation focus, but whether it resumes cleanly is
   device-only — hence deferred rather than done blind, and now cheap to fold into M6a's UI work.
-- **Persisting the in-flight session is still not done.** M4's list called it an M5 item; M5 did
+- *(Done on 2026-12-27.)* **Persisting the in-flight session is still not done.** M4's list called it an M5 item; M5 did
   not do it, so force-quitting mid-session still both loses a completed reward and escapes the
   penalty. Unchanged in substance, just no longer scheduled — it needs its own decision alongside
   the open M4 penalty question rather than being slipped into a polish milestone.

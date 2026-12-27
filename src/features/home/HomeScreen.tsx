@@ -18,6 +18,7 @@ import { selectEgg, selectFish, selectHydrated, useAppStore } from '@/store';
 import { makeStyles, spacing, useLayout, useTheme } from '@/theme';
 import { Text } from '@/ui';
 import { EggScreen } from './EggScreen';
+import { FullScreenButton } from './FullScreenButton';
 import { LookButton } from './LookButton';
 import { TimerScreen } from './TimerScreen';
 import { roomFor } from './room';
@@ -173,7 +174,8 @@ export function HomeScreen() {
           {tab === 'aquarium' && <AquariumPanel aquarium={aquarium} bottom={bottom} />}
           <SandBar tab={tab} onChange={change} />
           {wide && (
-            <View style={[styles.look, { top: top + spacing.md }]}>
+            <View style={[styles.corner, { top: top + spacing.md }]}>
+              <FullScreenButton />
               <LookButton />
             </View>
           )}
@@ -187,7 +189,7 @@ const useStyles = makeStyles((colors) => ({
   root: { flex: 1, backgroundColor: colors.room },
   cover: { position: 'absolute', left: 0, right: 0, top: 0, bottom: 0, backgroundColor: colors.room },
   beside: { position: 'absolute', left: 0, top: 0, bottom: 0 },
-  look: { position: 'absolute', right: spacing.lg },
+  corner: { position: 'absolute', right: spacing.lg, flexDirection: 'row', gap: spacing.xs },
   failure: { position: 'absolute', left: spacing.xxl, right: spacing.xxl, top: '48%' },
   centred: { textAlign: 'center' },
 }));

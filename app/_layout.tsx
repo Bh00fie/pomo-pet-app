@@ -11,8 +11,9 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { OnboardingScreen } from '@/features/onboarding/OnboardingScreen';
 import { useLeaveEarlyPenalty, useSessionReward } from '@/features/pet';
-import { useStayAwake, useTabTitle } from '@/features/timer';
+import { useSavedSession, useStayAwake, useTabTitle } from '@/features/timer';
 import { selectHydrated, useAppStore } from '@/store';
+import { useOtherTabs } from '@/store/useOtherTabs';
 import { ThemeProvider, useTheme } from '@/theme';
 
 /** Renders nothing. What a finished or broken-off session does, keeping the screen on while one
@@ -22,6 +23,7 @@ function SessionBridge() {
   useLeaveEarlyPenalty();
   useStayAwake();
   useTabTitle();
+  useOtherTabs();
   return null;
 }
 
@@ -46,6 +48,7 @@ function OnboardingGate() {
 function App() {
   const { colors, look } = useTheme();
   const hydrated = useAppStore(selectHydrated);
+  const sessionReady = useSavedSession();
   const [fontsReady, fontsFailed] = useFonts({ Gabarito_500Medium, Gabarito_700Bold, Gabarito_800ExtraBold });
 
   return (
@@ -53,9 +56,9 @@ function App() {
       <SafeAreaProvider>
         <StatusBar style={look === 'day' ? 'dark' : 'light'} />
         <SessionBridge />
-        {/* Wait for the saved look and the typeface, so nothing jumps from day to night or from one
-            font to another. A font that fails to load is no reason to show nothing. */}
-        {hydrated && (fontsReady || fontsFailed) && (
+        {/* Wait for the saved look, the running session and the typeface, so nothing jumps from day to
+            night, from 25:00 to 12:31, or from one font to another. A font that fails to load is no reason to show nothing. */}
+        {hydrated && sessionReady && (fontsReady || fontsFailed) && (
           <>
             <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.room } }} />
             <OnboardingGate />

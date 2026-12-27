@@ -42,6 +42,9 @@ const ICONS = {
   close: stroke('M6 6L18 18M18 6L6 18', 3),
   minus: stroke('M5 12H19', 3.2),
   plus: stroke('M5 12H19M12 5V19', 3.2),
+  // Four corners: outwards to fill the whole screen, inwards to go back.
+  grow: stroke('M9.2 4.2H6.2Q4.2 4.2 4.2 6.2V9.2M14.8 4.2H17.8Q19.8 4.2 19.8 6.2V9.2M4.2 14.8V17.8Q4.2 19.8 6.2 19.8H9.2M19.8 14.8V17.8Q19.8 19.8 17.8 19.8H14.8', 2.9),
+  shrink: stroke('M4.2 9.2H7.2Q9.2 9.2 9.2 7.2V4.2M19.8 9.2H16.8Q14.8 9.2 14.8 7.2V4.2M4.2 14.8H7.2Q9.2 14.8 9.2 16.8V19.8M19.8 14.8H16.8Q14.8 14.8 14.8 16.8V19.8', 2.9),
 };
 
 const NIGHT = 'brightness(.88) saturate(.9)';

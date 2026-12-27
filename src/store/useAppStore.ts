@@ -367,7 +367,8 @@ export const useAppStore = create<AppStore>()(
       }),
       onRehydrateStorage: () => (_state, error) => {
         if (error && __DEV__) console.warn('[store] rehydrate failed', error);
-        useAppStore.setState({ hydrated: true });
+        // Not again when another tab saved something: this also saves, and the tabs would keep waking each other.
+        if (!useAppStore.getState().hydrated) useAppStore.setState({ hydrated: true });
       },
     },
   ),

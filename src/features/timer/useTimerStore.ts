@@ -1,9 +1,7 @@
 /**
- * Transient store for the running timer.
- *
- * Deliberately *not* persisted and separate from `src/store` (which owns the durable slice):
- * an in-flight session is runtime state, and the notification identifier that shadows it is
- * meaningless across launches. The state itself is produced only by `machine.transition` — this
+ * The running timer. Separate from `src/store`, which owns the animals and everything else that lasts.
+ * `useSavedSession.ts` saves the session that is going on, under a key of its own, and gives it back
+ * through `restore` after a refresh or a restart. The state itself is produced only by `machine.transition` — this
  * layer adds nothing but side effects (scheduling/cancelling the end-of-session notification)
  * and resolution of session lengths from user settings.
  */
@@ -51,6 +49,10 @@ interface TimerStore {
   leftEarly: boolean;
 
   dispatch: (event: TimerEvent) => void;
+  /** Goes on with a session from before a refresh or a restart. It may turn out to have ended by now. */
+  restore: (timer: TimerState, notificationId: string | null, now?: number) => void;
+  /** Another tab of the browser has this session. Back to the start here, with no egg and no penalty. */
+  letGo: () => void;
   start: (options?: { mode?: TimerMode; durationMs?: number }) => void;
   pause: () => void;
   resume: () => void;
@@ -131,6 +133,23 @@ export const useTimerStore = create<TimerStore>()((set, get) => {
       const scheduleChanged = next.endsAt !== before.endsAt || next.status !== before.status;
       if (scheduleChanged) void syncNotification(next);
     },
+
+    restore: (timer, notificationId, now = Date.now()) => {
+      // Never over a session you started in the meantime.
+      if (isActive(get().timer)) return;
+      set({ timer, notificationId, backgroundedAt: null, leftEarly: false });
+      get().dispatch({ type: 'TICK', now });
+      // The phone still has the planned notification. Only plan one if there was none yet.
+      if (get().timer.status === 'running' && notificationId === null) void syncNotification(timer);
+    },
+
+    letGo: () =>
+      set({
+        timer: createTimerState('focus', durationMsForMode('focus')),
+        notificationId: null,
+        backgroundedAt: null,
+        leftEarly: false,
+      }),
 
     start: (options) => {
       const mode = options?.mode ?? get().timer.mode;

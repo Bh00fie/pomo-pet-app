@@ -140,7 +140,16 @@ this design. The `explore/3d-aquarium` branch stays as history. The last commit 
   that prop never changes, and a late `minutes` never moves the ruler back. While it moves, only
   `TimerScreen` knows the value (`onSlide`). It is saved when it rests, or when you press Start.
   Before 2026-12-27 a very fast flick stuck on one time for seconds.
-- `useTimerStore` is transient (not saved). It adds side effects such as the notification.
+- `useTimerStore` holds the running timer and adds side effects such as the notification.
+- **The session that is going on is saved** (`useSavedSession.ts`, rules in `savedSession.ts`), under its own key
+  `pomo-pet-session`, so a refresh or a restart does not end it. The user lost his by refreshing on 2026-12-27.
+  - A session that ended while the browser was closed gives its egg when you open it again, on the day it ended. The
+    saved copy is thrown away **before** the egg is given. The other way round, every refresh gave another egg.
+  - On a phone a focus session only goes on within the time you may be away. After that it is forgotten: no egg, and no
+    unwell animal, because nobody can tell whether you closed the app or it stopped by itself.
+  - It is only read back after the animals are (`hydrated`), or the egg would be written over them.
+  - A session belongs to one tab (`tabId.web.ts`). Another tab leaves it alone until that one is gone.
+  - `useOtherTabs.web.ts` reads the animals again when another tab saved something. Else the oldest tab wins.
 - `useStayAwake` keeps the screen on during a focus session. Without it the phone locks after 30
   seconds and the leave-early rule would punish someone who never left. Expo Go hides this while
   developing.
@@ -168,7 +177,7 @@ this design. The `explore/3d-aquarium` branch stays as history. The last commit 
 - Breaks are exempt. "Give up" is exempt from the penalty, but in a focus session it counts in
   `stats.abandonedSessions`.
 - The penalty keys off `lastPenaltyToken`, not `status === 'abandoned'`, which give-up also sets.
-- `useSessionReward`, `useLeaveEarlyPenalty` and `useStayAwake` are mounted once, in
+- `useSessionReward`, `useLeaveEarlyPenalty`, `useStayAwake` and `useSavedSession` are mounted once, in
   `app/_layout.tsx`. Mounting the first two again would reward or punish twice. `useTimer` is
   mounted twice (root and Tank screen), so `noteBackgrounded` and `resolveForeground` must stay
   idempotent.
@@ -237,6 +246,8 @@ this design. The `explore/3d-aquarium` branch stays as history. The last commit 
 - A button at the top right swaps day and night. Until the user chooses, it follows the clock (day
   7:00 to 19:00, `theme/daylight.ts`). Swapping back to what the clock says returns to automatic.
   Settings has all three choices.
+- Next to it, only in a browser that can do it, is the button for the full screen (`home/useFullScreen.web.ts`). Safari on an
+  iPhone cannot, and an app has no need. Take it out of pictures of the phone.
 - Colours come from `useTheme()` / `makeStyles()`. There is no static `colors` export.
 - Typeface: Gabarito, bundled, one family per weight. **Never set `fontWeight` with it.**
 - No all-caps labels.
@@ -283,8 +294,7 @@ The user agreed these rules on 2026-12-26. They are pure functions in `src/featu
 - **Locking the phone by hand** during a focus session puts the app in the background. After 8s that
   is a penalty, the same as switching apps. Is that wanted?
 - "Give up" costs no sick animal, but walking away does. So the honest user is treated better.
-- Force-quitting loses a finished session's reward, and also escapes the penalty. The fix is to save
-  the running session.
+- Closing the app completely during a session loses the session, but no animal falls ill. Should one?
 - Leaving 3 seconds before the end and staying away is penalized in full. Accepted for now.
 - One animal per session, a Juvenile for 50 minutes: is that too generous? Judge from real use.
 - Only the same species can merge. Keep it that way?
