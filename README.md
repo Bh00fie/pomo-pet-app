@@ -2,11 +2,11 @@
 
 An iPhone focus timer with a 3D tank full of animals that you earn. Finish a focus session and you get an egg to warm until it hatches. Merge three small animals into one bigger one. Walk away in the middle of a session and one of them falls ill, until your next finished session makes it better.
 
-It is made for the iPhone, and the same code also runs in a browser on a computer, with a layout of its own. It is built with React Native, Expo and three.js. There is no account and no server: everything stays on your phone or in your browser.
+It is made for the iPhone, and the same code also runs in a browser on a computer, with a layout of its own. It is built with React Native, Expo and three.js. It works without an account, and then everything stays on your phone or in your browser. With one, your tank is on all your devices.
 
 **This is the new version.** Its code is on the branch [`app/three-tabs`](https://github.com/Bh00fie/pomo-pet-app/tree/app/three-tabs). The code on `main` is still the first version, with a flat tank.
 
-It is not on the App Store yet. The [store build is prepared](https://github.com/Bh00fie/pomo-pet-app/blob/app/three-tabs/docs/APP_STORE.md), and the full check on a real iPhone is still to be done. The name may still change.
+It is not on the App Store yet. The [store build is prepared](https://github.com/Bh00fie/pomo-pet-app/blob/app/three-tabs/docs/APP_STORE.md), and [this is what is left](#before-the-app-store). The name may still change.
 
 <p>
   <img src="docs/images/timer-day.webp" width="24%" alt="The Timer tab by day: a clock that says 25:00, a ruler for the length, and a glass tank with layers of coloured sand and swimming animals">
@@ -32,7 +32,7 @@ On a computer, what you do stands on the left and the tank gets the rest of the 
 The app is one screen with one tank and three tabs: **Timer**, **Past** and **My aquarium**.
 
 1. **Pick a length**, from 5 to 90 minutes, on a ruler or with minus and plus. The screen says what will hatch before you start.
-2. **Finish the session** and you get an egg. Hold a finger on it to warm it. It glows, the shape of the animal shows through, and it breaks open. An egg you have not opened waits for you, also after you close the app.
+2. **Finish the session** and you get an egg. The first one is free, so you can hatch an animal seconds after you open the app. Hold a finger on it to warm it. It glows, the shape of the animal shows through, and it breaks open. An egg you have not opened waits for you, also after you close the app.
 
    | Session | In the egg |
    | --- | --- |
@@ -43,6 +43,8 @@ The app is one screen with one tank and three tabs: **Timer**, **Past** and **My
 4. **Sell and buy.** An animal sells for what it is worth: a small fish 1 point, a shark 10, and three times more for each merge. Points buy new kinds of animals and twelve things for the sand: six from the reef, such as coral and kelp, and six from a living room that sank, such as a teapot to swim into. A sale can be undone for a few seconds, and an unwell animal cannot be sold.
 5. **Grow the tank.** The more everything you have ever hatched is worth, the more floor squares you can add, up to 20. Selling never takes one away. Put them where you like: an L, an S, a ring.
 6. **Leave for more than 8 seconds** and the session ends with no egg, the water turns cloudy, and your newest healthy animal goes grey and sinks to the sand. The next session you finish cures it. Opening Control Center, stepping away during a break and pressing "Give up" never make an animal ill. On a computer this rule is off, because there you work in other tabs while the clock runs. The browser's tab shows the time left, and says when your egg is ready. You can refresh the page or close it, and the session goes on.
+
+**An account is optional.** Log in with your email, or with Google in the browser, and go on with the same tank on another device. What you did on both sides is added up, also without internet: nothing is lost, and nothing counts twice.
 
 The button at the top right of the Timer tab changes day to night. Until you press it, it follows the clock: day from 7 in the morning, night from 7 in the evening. Turn the tank all the way round with a finger or the mouse. Pinch to look closer or see all of it, or use the wheel on a computer. In a browser, the button next to it fills the whole screen.
 
@@ -101,22 +103,37 @@ The rules of the game are plain TypeScript functions with no React, React Native
 | **Give the phone less to draw** | Everything that stands still and looks alike is one shape, so a full tank takes 59 drawing commands instead of 219. If a phone still cannot keep up while you turn the tank, the picture gets a little less sharp until you let go. | Building the tank is a little more work, once. |
 | **One app with two layouts** | The size of the window decides, not the device. The rules, the saved data and the tank are the same code, so a fix on the phone is also a fix on the web. | Every new screen has to be looked at in both shapes. |
 | **Points, not money, for now** | Selling and buying are plain functions that return a result or a reason. Every purchase reads the store again, so a double tap cannot pay twice. | Real payments have to be added back later. |
-| **Saved data has a version number** | Older saves are upgraded step by step when the app opens. It is on version 7. | Every change to the saved data needs an upgrade step and a test. |
+| **Two devices are joined, never copied over each other** | Each device remembers the tank both sides last agreed on, so it can add only what changed. Every save has an id, so one whose answer got lost is recognised and not done again. | More to store and to test. A test with three devices does 400 things while the internet drops. |
+| **An account is a small record, not a server** | Firebase keeps the login and one record per person, and its rules let you reach only your own. There is no server to run. | Nobody checks the points, so there can be no fair leaderboard yet. |
+| **Saved data has a version number** | Older saves are upgraded step by step when the app opens. It is on version 8. | Every change to the saved data needs an upgrade step and a test. |
 
 ## Status
 
 | | |
 | --- | --- |
-| Built | Timer, 3D tank, eggs, fifteen animals, merging, sick animals, points, selling, a shop, a tank that grows, day and night, the Past calendar, a layout for computers, settings and first-launch guide |
-| Tested | 830 automated tests in 44 files and a type check, run by GitHub on every change. The screens were also clicked through in a browser |
-| Not done | The [check on a real iPhone](https://github.com/Bh00fie/pomo-pet-app/blob/app/three-tabs/docs/PLAN.md#consolidated-on-device-checklist--everything-to-test-on-your-phone-all-six-milestones), starting with heat and battery over a full session |
-| After that | Decide whether to join the Apple Developer Program, then add real payments and release |
+| Built | Timer, 3D tank, eggs, fifteen animals, merging, sick animals, points, selling, a shop, a tank that grows, day and night, the Past calendar, a layout for computers, optional accounts, settings and first-launch guide |
+| Tested | 886 automated tests in 49 files and a type check, run by GitHub on every change. The screens were also clicked through in a browser |
+| Not checked | Anything on a real iPhone yet, and accounts with real people. Everything so far ran in a browser and in tests |
+
+### Before the App Store
+
+- [ ] A full 25-minute session on a real iPhone: heat, battery, and the message at the end. The [checklist](https://github.com/Bh00fie/pomo-pet-app/blob/app/three-tabs/docs/PLAN.md#consolidated-on-device-checklist--everything-to-test-on-your-phone-all-six-milestones) has the rest
+- [ ] One account on two devices, with the real Firebase
+- [ ] The final name
+- [ ] The help page and the privacy policy online
+- [ ] The first real build in TestFlight, which needs the Apple Developer Program
+- [ ] Decide whether locking the phone should count as leaving. Changing it needs a real build too
+- [ ] The store page filled in and sent to Apple
+
+The first version is free, with nothing to buy for money. Apple and Google login on the iPhone come together, in the first version or soon after. The commands for every step are in [docs/APP_STORE.md](https://github.com/Bh00fie/pomo-pet-app/blob/app/three-tabs/docs/APP_STORE.md).
 
 Known limits:
 
 - On a phone, closing the app completely in the middle of a session loses that session, but no animal falls ill.
 - Locking the phone by hand for more than 8 seconds counts as leaving.
 - Only animals of the same kind can merge.
+- On the phone you log in with an email and a password. Google works in the browser version only.
+- If you sell the same animal on two devices without internet, you get its points twice.
 - Nothing can be bought with real money. The last commit with the demo payment code is `5812686`.
 - Settings has a testing panel that hatches animals and gives points. It shows in Expo Go and in the browser copy, and never in a store build.
 - An animal for every session may be too generous. Only real use will tell.
@@ -181,10 +198,11 @@ scripts/         Pack the tank, draw the pictures, pack the app for Expo Go or a
 docs/            Plans, and the pictures on this page
 ```
 
-Built with Expo Router, React Native 0.88, React 19, three.js, Reanimated 4, Zustand and AsyncStorage. The typeface is [Gabarito](https://fonts.google.com/specimen/Gabarito). For the iPhone first. Android has not been tried.
+Built with Expo Router, React Native 0.88, React 19, three.js, Reanimated 4, Zustand and AsyncStorage, with Firebase for the optional accounts. The typeface is [Gabarito](https://fonts.google.com/specimen/Gabarito). For the iPhone first. Android has not been tried.
 
 ## More detail
 
+- [Getting it into the App Store](https://github.com/Bh00fie/pomo-pet-app/blob/app/three-tabs/docs/APP_STORE.md)
 - [What version 1 includes](https://github.com/Bh00fie/pomo-pet-app/blob/app/three-tabs/docs/MVP.md)
 - [The build plan, review notes and iPhone checklist](https://github.com/Bh00fie/pomo-pet-app/blob/app/three-tabs/docs/PLAN.md)
 - [Ideas for later](https://github.com/Bh00fie/pomo-pet-app/blob/app/three-tabs/docs/FUTURE_FEATURES.md)
