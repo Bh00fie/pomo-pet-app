@@ -58,3 +58,32 @@ it('goes back as far as the oldest entry and forgets the tapped day', async () =
   expect(screen.getByText('Days in a row join into one tank. Tap a day.')).toBeTruthy();
   expect(screen.getByLabelText('Earlier month').props.accessibilityState.disabled).toBe(true);
 });
+
+describe('the graph', () => {
+  it('says the whole month in one sentence', async () => {
+    save({ '2026-12-03': 50 * MIN, '2026-12-26': 25 * MIN });
+    await render(<PastScreen bottom={80} />);
+    expect(screen.getByLabelText('Focus each day in December, 1 h 15 in all. The most was 50 min, on the 3.')).toBeTruthy();
+    expect(screen.getByText('1 h 15 in all')).toBeTruthy();
+  });
+
+  it('marks the same day as the calendar, whichever of the two you tap', async () => {
+    save({ '2026-12-03': 50 * MIN });
+    await render(<PastScreen bottom={80} />);
+    await fireEvent.press(screen.getByTestId('graph-3', { includeHiddenElements: true }));
+    expect(screen.getByText('Thu 3: 50 min')).toBeTruthy();
+    expect(screen.getByLabelText('3 December, 50 minutes').props.accessibilityState.selected).toBe(true);
+    await press('4 December, 0 minutes');
+    expect(screen.getByText('Fri 4: 0 min')).toBeTruthy();
+  });
+
+  it('follows the month, and has nothing to say about later days', async () => {
+    save({ '2026-11-30': 25 * MIN });
+    await render(<PastScreen bottom={80} />);
+    expect(screen.getByLabelText('Focus each day in December. Nothing yet.')).toBeTruthy();
+    await fireEvent.press(screen.getByTestId('graph-30', { includeHiddenElements: true }));
+    expect(screen.getByText('0 min in all')).toBeTruthy();
+    await press('Earlier month');
+    expect(screen.getByLabelText(/^Focus each day in November, 25 min in all/)).toBeTruthy();
+  });
+});

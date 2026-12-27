@@ -11,7 +11,7 @@ export const WEEKDAYS = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday',
 
 /** As many layers of sand as fit under the number. */
 export const MAX_LAYERS = 5;
-const LAYER_MINUTES = 25;
+export const LAYER_MINUTES = 25;
 
 export interface PastDay {
   day: number;

@@ -14,6 +14,9 @@ const TANK = {
   night: { water: '#2F8FB4', rim: '#D8FFFA', number: '#FFFFFF' },
 } as const;
 
+/** How thick the glass is. */
+const GLASS = 0.95;
+
 /** Readable even on the smallest phone. */
 const MIN_TEXT = 13.5;
 
@@ -43,7 +46,7 @@ export function Calendar({ month, width, selected, onPress }: CalendarProps) {
       </View>
       <View style={{ height: rows * step - 1.7 * unit, marginTop: 1.2 * unit }}>
         {month.runs.map((run) => (
-          <Tank key={`${run.row}-${run.from}`} run={run} unit={unit} column={column} top={run.row * step} height={height} />
+          <Tank key={`${run.row}-${run.from}`} run={run} days={month.days} lead={month.lead} unit={unit} column={column} top={run.row * step} height={height} />
         ))}
         {month.days.map((day) => {
           const at = month.lead + day.day - 1;
@@ -64,8 +67,23 @@ export function Calendar({ month, width, selected, onPress }: CalendarProps) {
   );
 }
 
-/** One outline around days in a row. An open end runs off to the side, to say it carries on. */
-function Tank({ run, unit, column, top, height }: { run: RunPiece; unit: number; column: number; top: number; height: number }) {
+interface TankProps {
+  run: RunPiece;
+  days: readonly PastDay[];
+  lead: number;
+  unit: number;
+  column: number;
+  top: number;
+  height: number;
+}
+
+/**
+ * One outline around days in a row. An open end runs off to the side, to say it carries on.
+ *
+ * Three layers: the water, the sand, and the glass on top. The sand is cut to the shape of the tank
+ * and runs on under the glass, so it follows the round corners and never lies over the edge.
+ */
+function Tank({ run, days, lead, unit, column, top, height }: TankProps) {
   const { look, colors } = useTheme();
   const tank = TANK[look];
   const left = run.continuesFrom ? -5 * unit : run.from * column + 0.5 * unit;
@@ -85,12 +103,25 @@ function Tank({ run, unit, column, top, height }: { run: RunPiece; unit: number;
         testID="tank"
         style={[
           box,
-          { backgroundColor: tank.water, borderColor: tank.rim, borderWidth: 0.95 * unit },
-          run.continuesFrom && { borderLeftWidth: 0 },
-          run.continuesTo && { borderRightWidth: 0 },
+          { backgroundColor: tank.water },
           look === 'night' && { shadowColor: '#3FD8CF', shadowOpacity: 0.5, shadowRadius: 1.5 * unit, shadowOffset: { width: 0, height: 0 } },
         ]}
       />
+      <View style={[box, { overflow: 'hidden' }]}>
+        {days.slice(run.row * 7 + run.from - lead, run.row * 7 + run.to - lead + 1).map((day, i, all) => {
+          const at = run.from + i;
+          const from = i === 0 && !run.continuesFrom ? 0 : at * column + 1.45 * unit - left;
+          const to = i === all.length - 1 && !run.continuesTo ? right - left : (at + 1) * column - 1.45 * unit - left;
+          return (
+            <View key={day.day} style={{ position: 'absolute', left: from, width: to - from, bottom: 0, flexDirection: 'column-reverse' }}>
+              {Array.from({ length: day.layers }, (_, k) => (
+                <View key={k} testID={`sand-${day.day}`} style={{ height: (k ? 1.45 : 1.45 + GLASS) * unit, backgroundColor: SAND_LAYERS[k] }} />
+              ))}
+            </View>
+          );
+        })}
+      </View>
+      <View style={[box, { borderColor: tank.rim, borderWidth: GLASS * unit }, run.continuesFrom && { borderLeftWidth: 0 }, run.continuesTo && { borderRightWidth: 0 }]} />
     </>
   );
 }
@@ -110,11 +141,6 @@ function Day({ day, label, selected, onPress, unit, frame }: DayProps) {
   const size = Math.max(MIN_TEXT, 4 * unit);
   return (
     <Pressable accessibilityRole="button" accessibilityLabel={label} accessibilityState={{ selected }} onPress={onPress} style={frame}>
-      <View style={{ position: 'absolute', left: 1.45 * unit, right: 1.45 * unit, bottom: 0.95 * unit, flexDirection: 'column-reverse' }}>
-        {Array.from({ length: day.layers }, (_, i) => (
-          <View key={i} testID={`sand-${day.day}`} style={{ height: 1.45 * unit, backgroundColor: SAND_LAYERS[i] }} />
-        ))}
-      </View>
       <Text
         maxFontSizeMultiplier={1}
         style={[

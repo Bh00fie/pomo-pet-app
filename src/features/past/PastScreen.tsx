@@ -7,21 +7,25 @@ import { selectStats, useAppStore } from '@/store';
 import { fonts, makeStyles, spacing, useLayout, type Layout } from '@/theme';
 import { Text } from '@/ui';
 import { Calendar } from './Calendar';
+import { Graph } from './Graph';
 import { bestWeekday, daysInRow, firstMonthOffset, longestRow, monthOf, WEEKDAYS, weekdayOf, type PastMonth } from './past';
 
 /** Keeps the calendar a phone's size on an iPad. */
 const MAX_CALENDAR = 460;
 
-/** Everything around the calendar: the month and the count over it, and the lines under it. */
-const AROUND = 212;
-/** The calendar with six weeks, and the spaces round the lines, in hundredths of a phone's width. */
-const TALL = 131;
+/** On a wide screen, everything over and under the calendar: the month, the tip and the graph. */
+const AROUND = 346;
+/** The calendar with six weeks, in hundredths of a phone's width. */
+const TALL = 114;
+/** A column this wide has room for the three numbers next to the calendar. */
+const BESIDE = 450;
+const NUMBERS = 134;
 
 function calendarWidth({ width, height, wide, column }: Layout, bottom: number): number {
   // The design has 5% of the width on each side of the calendar.
   if (!wide) return Math.min(width * 0.9, MAX_CALENDAR);
   // Next to the tank it is as wide as fits without scrolling, but never too small to read.
-  return Math.min(column, Math.max(((height - bottom - AROUND) / TALL) * 90, 300));
+  return Math.min(column >= BESIDE ? column - NUMBERS - spacing.lg : column, Math.max(((height - bottom - AROUND) / TALL) * 90, 300));
 }
 
 const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`;
@@ -38,7 +42,11 @@ export function PastScreen({ bottom }: { bottom: number }) {
   const month = monthOf(focusMsByDate, now, offset);
   const width = calendarWidth(layout, bottom);
   const unit = width / 90;
+  const beside = layout.wide && layout.column >= BESIDE;
+  /** The graph may be wider than the calendar. */
+  const full = layout.wide ? layout.column : width;
 
+  const press = (day: number) => setSelected(selected === day ? null : day);
   const move = (by: number) => {
     setOffset(offset + by);
     setSelected(null);
@@ -66,16 +74,21 @@ export function PastScreen({ bottom }: { bottom: number }) {
           <Text style={styles.big}>
             <Text style={[styles.big, styles.heavy]}>{month.focusedDays}</Text> of {plural(month.countedDays, 'day')}
           </Text>
-          <Calendar month={month} width={width} selected={selected} onPress={(day) => setSelected(selected === day ? null : day)} />
+          <Calendar month={month} width={width} selected={selected} onPress={press} />
           <Text style={[styles.tip, { marginTop: 3.4 * unit }]}>
             <Tip month={month} selected={selected} now={now} offset={offset} />
           </Text>
-          {rows.map(([name, value]) => (
-            <View key={name} style={[styles.row, { marginTop: 2 * unit, paddingTop: 2 * unit }]} accessible accessibilityLabel={`${name}: ${value}`}>
-              <Text>{name}</Text>
-              <Text style={styles.heavy}>{value}</Text>
-            </View>
-          ))}
+          <View style={beside && [styles.beside, { left: width + spacing.lg, width: NUMBERS }]}>
+            {rows.map(([name, value]) => (
+              <View key={name} style={beside ? styles.cell : [styles.row, { marginTop: 2 * unit, paddingTop: 2 * unit }]} accessible accessibilityLabel={`${name}: ${value}`}>
+                <Text>{name}</Text>
+                <Text style={[styles.heavy, beside && styles.big]}>{value}</Text>
+              </View>
+            ))}
+          </View>
+        </View>
+        <View style={[styles.graph, { width: full }]}>
+          <Graph month={month} width={full} selected={selected} onPress={press} />
         </View>
       </ScrollView>
     </View>
@@ -129,5 +142,8 @@ const useStyles = makeStyles((colors) => ({
   heavy: { fontFamily: fonts.heavy },
   /** Room for two lines, so the rows below do not jump when a day is tapped. */
   tip: { minHeight: 46, marginBottom: spacing.xs },
+  beside: { position: 'absolute', top: 96, gap: spacing.lg },
+  cell: { borderTopWidth: 2, borderTopColor: colors.line, paddingTop: spacing.sm },
+  graph: { borderTopWidth: 2, borderTopColor: colors.line, marginTop: spacing.md, paddingTop: spacing.md },
   row: { flexDirection: 'row', justifyContent: 'space-between', borderTopWidth: 2, borderTopColor: colors.line },
 }));

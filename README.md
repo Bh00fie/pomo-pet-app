@@ -48,7 +48,7 @@ The button at the top right of the Timer tab changes day to night. Until you pre
 
 The sizes follow real life, squeezed to fit a phone: even a baby shark is longer than a full-grown clownfish. Coral Tetra is free. The other fourteen are bought with points, at ten times what a small one is worth. No real money is involved.
 
-The Past tab shows each month. Every focused day is a small tank with a layer of sand for every 25 minutes, and days in a row join into one long tank. Under it are the days in a row now, your longest run and your best day of the week.
+The Past tab shows each month. Every focused day is a small tank with a layer of sand for every 25 minutes, and days in a row join into one long tank. Under it are the days in a row now, your longest run and your best day of the week, and a line graph of the month with the same colours of sand.
 
 ## What makes it different
 
@@ -106,7 +106,7 @@ The rules of the game are plain TypeScript functions with no React, React Native
 | | |
 | --- | --- |
 | Built | Timer, 3D tank, eggs, fifteen animals, merging, sick animals, points, selling, a shop, a tank that grows, day and night, the Past calendar, a layout for computers, settings and first-launch guide |
-| Tested | 774 automated tests in 39 files and a type check, run by GitHub on every change. The screens were also clicked through in a browser |
+| Tested | 797 automated tests in 40 files and a type check, run by GitHub on every change. The screens were also clicked through in a browser |
 | Not done | The [check on a real iPhone](docs/PLAN.md#consolidated-on-device-checklist--everything-to-test-on-your-phone-all-six-milestones), starting with heat and battery over a full session |
 | After that | Decide whether to join the Apple Developer Program, then add real payments and release |
 

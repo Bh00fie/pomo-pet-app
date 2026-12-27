@@ -30,7 +30,9 @@ of memory. `HomeScreen` holds no timing rules and no game rules.
 
 - Timer: `home/TimerScreen.tsx`, with `timer/LengthPicker.tsx` (a ruler plus minus and plus, the
   user wanted both).
-- Past: `src/features/past` (`past.ts` has all date rules).
+- Past: `src/features/past` (`past.ts` has all date rules, `graph.ts` the line graph the user asked for).
+  In the graph and in the calendar one colour of sand is 25 minutes. The sand is cut to the shape of the
+  glass, and the glass is drawn over it.
 - My aquarium: `src/features/aquarium` (Animals, Shop, Shape). Settings is a sheet inside it.
 - The bar: `navigation/SandBar.tsx`. The clock is the only timer on the screen, there is none in the
   tank. You look at the tank from outside and turn it 360 degrees.
@@ -106,7 +108,7 @@ this design. The `explore/3d-aquarium` branch stays as history. The last commit 
 - A new species needs: a record in `model.ts`, a length in `sizes.ts`, a price in `config`, and its
   shape in `web/creatures.js` or `web/friends.js`. Then run `npm run tank` and `npm run pictures`.
   The second draws `assets/animals.webp`, `assets/things.webp`, the icons, the browser tab's egg and
-  the pictures of the bar (needs Chrome). React Native has no SVG here, so they are pictures.
+  the pictures of the bar (needs Chrome). They are pictures. `react-native-svg` (in Expo Go) is only for the graph.
 - **No snakes.** The user does not want them. They are not a good symbol.
 - Each animal has a value (`pet/value.ts`). The user's rule: a small fish is 1, a shark is 10. Each
   merge step is worth three times more, so merging never changes the total.
