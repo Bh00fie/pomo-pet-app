@@ -73,6 +73,14 @@ The tank is a small web page (three.js r160, about 570 KB, bundled, no internet)
 - `plan.ts` holds the tank shape rules. The web page reads it too. `words.ts` holds what the screen
   says. Both are plain TypeScript.
 - The page draws 30 frames a second while animals only swim, and stops when nobody can see it.
+- **Keep it quick (the user felt it lag on 2026-12-26).** `K.fuse` makes one shape of everything that
+  stands still and looks alike. Shadows are drawn again 20 times a second, not in every picture. A
+  see-through part is two meshes, back and front: three.js `transparent` with `DoubleSide` prepares the
+  material again in every picture. `sharp.js` lowers the sharpness, only when turning is too slow.
+  A full tank is 59 draw calls (it was 219). Never measured on a real phone.
+- It starts at zoom 1.15, because the user found the animals too small. Zoom goes from .8 to 2.4, and
+  while you change the shape the whole tank shows.
+- `want.room.left` and `right` put the tank beside the column on a wide screen.
 - At most `MAX_ANIMALS_SHOWN` (40) are drawn: unwell ones first, then the newest.
 - VoiceOver cannot see into the picture, so the page also lists every animal as a button, and has a
   button that opens the egg. If the page cannot draw at all, `EggScreen` shows that button.
@@ -241,6 +249,9 @@ The user agreed these rules on 2026-12-26. They are pure functions in `src/featu
 
 ## Open questions for the user
 
+- **In a browser, another tab for 8 seconds counts as leaving**, because React Native says "background"
+  when the tab is hidden. On a computer you work in other tabs, so the rule makes no sense there. Asked
+  on 2026-12-27: turn it off on a computer?
 - **Locking the phone by hand** during a focus session puts the app in the background. After 8s that
   is a penalty, the same as switching apps. Is that wanted?
 - "Give up" costs no sick animal, but walking away does. So the honest user is treated better.

@@ -2,9 +2,9 @@
 
 An iPhone focus timer with a 3D tank full of animals that you earn. Finish a focus session and you get an egg to warm until it hatches. Merge three small animals into one bigger one. Walk away in the middle of a session and one of them falls ill, until your next finished session makes it better.
 
-It is built with React Native, Expo and three.js. There is no account and no server: everything stays on the phone.
+It is made for the iPhone, and the same code also runs in a browser on a computer, with a layout of its own. It is built with React Native, Expo and three.js. There is no account and no server: everything stays on your phone or in your browser.
 
-It is not on the App Store yet, and it has not been tested on a real iPhone yet. The name may still change.
+It is not on the App Store yet, and the check on a real iPhone is still to be done. The name may still change.
 
 <p>
   <img src="docs/images/timer-day.webp" width="24%" alt="The Timer tab by day: a clock that says 25:00, a ruler for the length, and a glass tank with layers of coloured sand and swimming animals">
@@ -14,6 +14,13 @@ It is not on the App Store yet, and it has not been tested on a real iPhone yet.
   <img src="docs/images/aquarium.webp" width="24%" alt="The My aquarium tab: points at the top, the tank, and a tile for each kind of animal you have">
   <img src="docs/images/merge.gif" width="24%" alt="Opening the three small clownfish and pressing Merge three, which makes one bigger clownfish">
   <img src="docs/images/shop.webp" width="24%" alt="The shop: coral, plants, a starfish and a clay cave, each with a price in points">
+</p>
+
+On a computer, what you do stands on the left and the tank gets the rest of the window:
+
+<p>
+  <img src="docs/images/web-night.webp" width="49%" alt="The Timer tab in a computer window at night: the clock, the ruler and the buttons on the left, and a big glowing tank on the right">
+  <img src="docs/images/web-day.webp" width="49%" alt="The shop in a computer window by day: a column with everything you can buy on the left, and the tank on the right">
 </p>
 
 *These are the app's real screens, run in a web browser with sample data.*
@@ -35,7 +42,7 @@ The app is one screen with one tank and three tabs: **Timer**, **Past** and **My
 5. **Grow the tank.** The more everything you have ever hatched is worth, the more floor squares you can add, up to 20. Selling never takes one away. Put them where you like: an L, an S, a ring.
 6. **Leave for more than 8 seconds** and the session ends with no egg, the water turns cloudy, and your newest healthy animal goes grey and sinks to the sand. The next session you finish cures it. Opening Control Center, stepping away during a break and pressing "Give up" never make an animal ill.
 
-The button at the top right of the Timer tab changes day to night. Until you press it, it follows the clock: day from 7 in the morning, night from 7 in the evening. The tank can be turned all the way round with a finger.
+The button at the top right of the Timer tab changes day to night. Until you press it, it follows the clock: day from 7 in the morning, night from 7 in the evening. Turn the tank all the way round with a finger or the mouse. Pinch to look closer or see all of it, or use the wheel on a computer.
 
 ![Fifteen animals drawn to one scale, from a small Coral Tetra to an Ocean Whale](docs/images/animals.webp)
 
@@ -88,7 +95,9 @@ The rules of the game are plain TypeScript functions with no React, React Native
 | **One screen with one tank**, and no route per tab | A tank is a web page that takes a moment and a lot of memory to start, so there is only one. The egg uses the same one. | The screen has to say what the tank shows on each tab. |
 | **The 3D tank is a web page inside the app** | Expo Go can run it for free. It draws with Metal, Apple's current graphics system, and runs beside the app, so the clock never waits for it. It is packed into the app and needs no internet. | The app and the tank can only talk in messages. |
 | **The app sends the whole picture, never a step** | "Show these animals in this tank", not "add a fish". A lost message does no harm, and if iOS stops the page to save memory, one message brings everything back. | A little more text for each change. |
-| **30 pictures a second while nothing happens** | A focus session is long, and a warm phone is no fun. It runs at full speed only while you touch it or something happens, and stops on the Past tab. | Movement is slightly less smooth when you are not touching it. |
+| **30 pictures a second while nothing happens** | A focus session is long, and a warm phone is no fun. It runs at full speed only while you touch it or something happens, and stops when you cannot see it. | Movement is slightly less smooth when you are not touching it. |
+| **Give the phone less to draw** | Everything that stands still and looks alike is one shape, so a full tank takes 59 drawing commands instead of 219. If a phone still cannot keep up while you turn the tank, the picture gets a little less sharp until you let go. | Building the tank is a little more work, once. |
+| **One app with two layouts** | The size of the window decides, not the device. The rules, the saved data and the tank are the same code, so a fix on the phone is also a fix on the web. | Every new screen has to be looked at in both shapes. |
 | **Points, not money, for now** | Selling and buying are plain functions that return a result or a reason. Every purchase reads the store again, so a double tap cannot pay twice. | Real payments have to be added back later. |
 | **Saved data has a version number** | Older saves are upgraded step by step when the app opens. It is on version 7. | Every change to the saved data needs an upgrade step and a test. |
 
@@ -96,8 +105,8 @@ The rules of the game are plain TypeScript functions with no React, React Native
 
 | | |
 | --- | --- |
-| Built | Timer, 3D tank, eggs, fifteen animals, merging, sick animals, points, selling, a shop, a tank that grows, day and night, the Past calendar, settings and first-launch guide |
-| Tested | 728 automated tests in 35 files and a type check, run by GitHub on every change. The screens were also clicked through in a browser |
+| Built | Timer, 3D tank, eggs, fifteen animals, merging, sick animals, points, selling, a shop, a tank that grows, day and night, the Past calendar, a layout for computers, settings and first-launch guide |
+| Tested | 755 automated tests in 37 files and a type check, run by GitHub on every change. The screens were also clicked through in a browser |
 | Not done | The [check on a real iPhone](docs/PLAN.md#consolidated-on-device-checklist--everything-to-test-on-your-phone-all-six-milestones), starting with heat and battery over a full session |
 | After that | Decide whether to join the Apple Developer Program, then add real payments and release |
 
@@ -105,6 +114,7 @@ Known limits:
 
 - Closing the app completely in the middle of a session loses that session. It also avoids the penalty.
 - Locking the phone by hand for more than 8 seconds counts as leaving.
+- In a browser, going to another tab for more than 8 seconds also counts as leaving. That is not what you want while you work on a computer.
 - Only animals of the same kind can merge.
 - Nothing can be bought with real money. The last commit with the demo payment code is `5812686`.
 - Settings has a testing panel that hatches animals and gives points. It must be removed before any release.
@@ -121,6 +131,14 @@ npx expo start      # then scan the QR code with the iPhone camera
 ```
 
 On an iPhone, Expo Go also asks you to sign in. Use the same account.
+
+To run it in a browser, use `npm run web`.
+
+To open it on an iPhone without a computer, pack it into a folder and put that folder on any website that can send one extra header. The command says which one, and prints the address for the QR code:
+
+```sh
+npm run expo-go -- https://example.com/pomo ./somewhere/pomo
+```
 
 The app uses **Expo SDK 58**, because Expo Go on the App Store only opens that version now.
 
@@ -152,12 +170,12 @@ src/features/    home (the screen), navigation (the bar), timer, pet, tank, aqua
 src/store/       Saved state, its version number and its upgrades
 src/anim/        Motion settings
 src/ui/          Screen parts: text, buttons, cards and icons
-src/theme/       Colours for day and night, spacing and type
-scripts/         Pack the tank, draw the pictures
+src/theme/       Colours for day and night, spacing, type, and the two layouts
+scripts/         Pack the tank, draw the pictures, pack the app for Expo Go
 docs/            Plans, and the pictures on this page
 ```
 
-Built with Expo Router, React Native 0.88, React 19, three.js, Reanimated 4, Zustand and AsyncStorage. The typeface is [Gabarito](https://fonts.google.com/specimen/Gabarito). iPhone only for now.
+Built with Expo Router, React Native 0.88, React 19, three.js, Reanimated 4, Zustand and AsyncStorage. The typeface is [Gabarito](https://fonts.google.com/specimen/Gabarito). For the iPhone first. Android has not been tried.
 
 ## More detail
 
