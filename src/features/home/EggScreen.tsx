@@ -6,7 +6,7 @@ import type { Fish } from '@/features/pet/model';
 import { STAGE_LABELS, withArticle } from '@/features/pet/names';
 import { getSpecies } from '@/features/pet/model';
 import { fishValue } from '@/features/pet/value';
-import { makeStyles, spacing } from '@/theme';
+import { makeStyles, spacing, useLayout } from '@/theme';
 import { Button, Text } from '@/ui';
 
 /** The animal needs a moment to climb out before its name appears. */
@@ -30,17 +30,22 @@ interface EggScreenProps {
 export function EggScreen({ animal, count, justNow, broken, onOpen, onKeep }: EggScreenProps) {
   const styles = useStyles();
   const insets = useSafeAreaInsets();
-  const top = { paddingTop: insets.top + spacing.xxl };
+  const { wide, left, column, title: size } = useLayout();
+  const title = [styles.title, { fontSize: size, lineHeight: size * 1.1 }];
+  // On a wide screen the words and the button stand next to the egg, in the column.
+  const root = wide ? [styles.column, { left, width: column }] : styles.root;
+  const words = wide ? styles.words : [styles.words, styles.over, { paddingTop: insets.top + spacing.xxl }];
+  const buttons = wide ? styles.buttons : [styles.buttons, styles.under, { paddingBottom: insets.bottom + spacing.xl }];
 
   if (!animal) {
     return (
-      <View style={styles.root} pointerEvents="box-none">
-        <View style={[styles.words, top]} pointerEvents="none" accessibilityLiveRegion="polite">
-          <Text variant="title" style={styles.title}>{justNow ? 'Session done!' : 'Your egg is ready'}</Text>
+      <View style={root} pointerEvents="box-none">
+        <View style={words} pointerEvents="none" accessibilityLiveRegion="polite">
+          <Text variant="title" style={title}>{justNow ? 'Session done!' : 'Your egg is ready'}</Text>
           <Text style={styles.body}>{broken ? 'There is an animal in your egg.' : 'Hold the egg to warm it.'}</Text>
         </View>
         {broken && (
-          <View style={[styles.buttons, { paddingBottom: insets.bottom + spacing.xl }]} pointerEvents="box-none">
+          <View style={buttons} pointerEvents="box-none">
             <Button label="Open the egg" onPress={onOpen} />
           </View>
         )}
@@ -50,16 +55,16 @@ export function EggScreen({ animal, count, justNow, broken, onOpen, onKeep }: Eg
 
   const value = fishValue(animal);
   return (
-    <View style={styles.root} pointerEvents="box-none">
-      <Animated.View entering={FadeIn.delay(broken ? 0 : NAME_AFTER_MS).duration(300)} style={[styles.words, styles.centre, top]} pointerEvents="none" accessibilityLiveRegion="polite">
-        <Text variant="title" style={styles.title} adjustsFontSizeToFit numberOfLines={1}>
+    <View style={root} pointerEvents="box-none">
+      <Animated.View entering={FadeIn.delay(broken ? 0 : NAME_AFTER_MS).duration(300)} style={[words, !wide && styles.centre]} pointerEvents="none" accessibilityLiveRegion="polite">
+        <Text variant="title" style={title} adjustsFontSizeToFit numberOfLines={1}>
           {getSpecies(animal.speciesId).name}
         </Text>
         <Text style={styles.body}>
           {capital(withArticle(STAGE_LABELS[animal.stage]))}, worth {value} {value === 1 ? 'point' : 'points'}.{count > 1 ? ` You have ${count} now.` : ''}
         </Text>
       </Animated.View>
-      <Animated.View entering={FadeIn.delay(broken ? 0 : NAME_AFTER_MS + 200).duration(300)} style={[styles.buttons, { paddingBottom: insets.bottom + spacing.xl }]} pointerEvents="box-none">
+      <Animated.View entering={FadeIn.delay(broken ? 0 : NAME_AFTER_MS + 200).duration(300)} style={buttons} pointerEvents="box-none">
         <Button label="Put it in my tank" onPress={onKeep} />
       </Animated.View>
     </View>
@@ -70,9 +75,12 @@ const capital = (text: string) => text[0]!.toUpperCase() + text.slice(1);
 
 const useStyles = makeStyles(() => ({
   root: { position: 'absolute', left: 0, right: 0, top: 0, bottom: 0, justifyContent: 'space-between' },
-  words: { paddingHorizontal: spacing.xl, gap: spacing.xs },
+  column: { position: 'absolute', top: 0, bottom: 0, justifyContent: 'center', gap: spacing.xl },
+  words: { gap: spacing.xs },
+  over: { paddingHorizontal: spacing.xl },
   centre: { alignItems: 'center' },
-  title: { fontSize: 44, lineHeight: 48, letterSpacing: -0.9 },
+  title: { letterSpacing: -0.9 },
   body: { fontSize: 18.5, lineHeight: 25 },
-  buttons: { paddingHorizontal: spacing.xl, marginTop: 'auto' },
+  buttons: { width: '100%', maxWidth: 560, alignSelf: 'center' },
+  under: { paddingHorizontal: spacing.xl, marginTop: 'auto' },
 }));

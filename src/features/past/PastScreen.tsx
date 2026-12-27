@@ -1,10 +1,10 @@
 /** Past data: how consistent you have been, month by month. All date rules live in `past.ts`. */
 import { useState } from 'react';
-import { Pressable, ScrollView, useWindowDimensions, View } from 'react-native';
+import { Pressable, ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { selectStats, useAppStore } from '@/store';
-import { fonts, makeStyles, spacing } from '@/theme';
+import { fonts, makeStyles, spacing, useLayout, type Layout } from '@/theme';
 import { Text } from '@/ui';
 import { Calendar } from './Calendar';
 import { bestWeekday, daysInRow, firstMonthOffset, longestRow, monthOf, WEEKDAYS, weekdayOf, type PastMonth } from './past';
@@ -12,20 +12,31 @@ import { bestWeekday, daysInRow, firstMonthOffset, longestRow, monthOf, WEEKDAYS
 /** Keeps the calendar a phone's size on an iPad. */
 const MAX_CALENDAR = 460;
 
+/** Everything around the calendar: the month and the count over it, and the lines under it. */
+const AROUND = 212;
+/** The calendar with six weeks, and the spaces round the lines, in hundredths of a phone's width. */
+const TALL = 131;
+
+function calendarWidth({ width, height, wide, column }: Layout, bottom: number): number {
+  // The design has 5% of the width on each side of the calendar.
+  if (!wide) return Math.min(width * 0.9, MAX_CALENDAR);
+  // Next to the tank it is as wide as fits without scrolling, but never too small to read.
+  return Math.min(column, Math.max(((height - bottom - AROUND) / TALL) * 90, 300));
+}
+
 const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`;
 
 export function PastScreen({ bottom }: { bottom: number }) {
   const styles = useStyles();
   const insets = useSafeAreaInsets();
-  const window = useWindowDimensions();
+  const layout = useLayout();
   const { focusMsByDate, longestStreak } = useAppStore(selectStats);
   const [offset, setOffset] = useState(0);
   const [selected, setSelected] = useState<number | null>(null);
 
   const now = new Date();
   const month = monthOf(focusMsByDate, now, offset);
-  // The design has 5% of the width on each side of the calendar.
-  const width = Math.min(window.width * 0.9, MAX_CALENDAR);
+  const width = calendarWidth(layout, bottom);
   const unit = width / 90;
 
   const move = (by: number) => {
@@ -39,14 +50,14 @@ export function PastScreen({ bottom }: { bottom: number }) {
   ];
 
   return (
-    <View style={styles.root}>
+    <View style={[styles.root, layout.wide && styles.clear]} pointerEvents="box-none">
       <ScrollView
-        contentContainerStyle={{ alignItems: 'center', paddingTop: insets.top + spacing.sm, paddingBottom: bottom + spacing.lg }}
+        contentContainerStyle={[{ alignItems: 'center', paddingTop: insets.top + spacing.sm, paddingBottom: bottom + spacing.lg }, layout.wide && [styles.middle, { paddingLeft: layout.left }]]}
         showsVerticalScrollIndicator={false}
       >
         <View style={{ width }}>
           <View style={styles.head}>
-            <Text variant="title" accessibilityRole="header" numberOfLines={1} adjustsFontSizeToFit style={styles.title}>
+            <Text variant="title" accessibilityRole="header" numberOfLines={1} adjustsFontSizeToFit style={[styles.title, { fontSize: Math.min(43, width * 0.125) }]}>
               {month.title}
             </Text>
             <Arrow mark="‹" label="Earlier month" disabled={offset <= firstMonthOffset(focusMsByDate, now)} onPress={() => move(-1)} />
@@ -105,8 +116,11 @@ function Arrow({ mark, label, disabled, onPress }: { mark: string; label: string
 
 const useStyles = makeStyles((colors) => ({
   root: { flex: 1, backgroundColor: colors.room },
+  clear: { backgroundColor: 'transparent' },
+  middle: { flexGrow: 1, justifyContent: 'center', alignItems: 'flex-start' },
   head: { flexDirection: 'row', alignItems: 'center' },
-  title: { flex: 1, fontSize: 43, lineHeight: 46 },
+  // The size follows the width, because a browser cannot shrink "September" to fit.
+  title: { flex: 1, lineHeight: 46 },
   arrow: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
   mark: { fontFamily: fonts.bold, fontSize: 35, lineHeight: 40 },
   pressed: { opacity: 0.6 },

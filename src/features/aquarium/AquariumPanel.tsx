@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { Pressable, ScrollView, useWindowDimensions, View } from 'react-native';
+import { Pressable, ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { SettingsSheet } from '@/features/settings/SettingsSheet';
@@ -13,13 +13,13 @@ import { ThingPicture } from '@/features/tank/ThingPicture';
 import { THINGS } from '@/features/tank/things';
 import { squareMessage } from '@/features/tank/words';
 import { selectFish, selectPoints, selectSpawnSpeciesId, useAppStore } from '@/store';
-import { fonts, makeStyles, palettes, spacing } from '@/theme';
+import { fonts, makeStyles, palettes, spacing, useLayout } from '@/theme';
 import { Button, Choice, IconButton, Text } from '@/ui';
 import { AnimalSheet } from './AnimalSheet';
 import { Coin } from './Coin';
 import { groupAnimals } from './groups';
 import { NoteBar } from './NoteBar';
-import { PANEL_TOP } from './panelTop';
+import { panelTop } from './panelTop';
 import { points as inPoints, type Aquarium, type Section } from './useAquarium';
 
 const SECTIONS: readonly { value: Section; label: string }[] = [
@@ -30,12 +30,22 @@ const SECTIONS: readonly { value: Section; label: string }[] = [
 
 const SIDE = 13;
 const GAP = 9;
+/** The row with your points and the settings, over the panel on a wide screen. */
+const TOP_ROW = 60;
+/** The smallest tile on a wide screen. */
+const TILE = 108;
 
 /** Picture sizes follow the width of a phone, and stop growing there, so an iPad gets more tiles
  *  in a row and not bigger ones. `u` is 1% of that width. */
 function useSizes() {
-  const { width } = useWindowDimensions();
-  const columns = width > 900 ? 6 : width > 600 ? 5 : 3;
+  const { width, wide, column } = useLayout();
+  if (wide) {
+    const room = column - SIDE * 2 + GAP;
+    const columns = Math.floor(room / (TILE + GAP));
+    const tile = Math.floor(room / columns) - GAP;
+    return { u: Math.min(tile / 29, 4.3), tile };
+  }
+  const columns = width > 600 ? 5 : 3;
   return { u: Math.min(width, 430) / 100, tile: Math.floor((width - SIDE * 2 - GAP * (columns - 1)) / columns) };
 }
 
@@ -46,12 +56,13 @@ const near = (id: SpeciesId, u: number) => (11 + (13 * (FULL_LENGTH[id] ?? 0.5))
 export function AquariumPanel({ aquarium, bottom }: { aquarium: Aquarium; bottom: number }) {
   const styles = useStyles();
   const insets = useSafeAreaInsets();
+  const { height, wide, left, column } = useLayout();
   const points = useAppStore(selectPoints);
   const { section, setSection, placing, setPlacing, settingsOpen, setSettingsOpen, group, note, undo } = aquarium;
 
   return (
-    <View style={styles.root} pointerEvents="box-none">
-      <View style={[styles.top, { top: insets.top + spacing.xs }]} pointerEvents="box-none">
+    <View style={[styles.root, wide ? { left, width: column } : styles.across]} pointerEvents="box-none">
+      <View style={[styles.top, wide && styles.wideTop, { top: insets.top + (wide ? spacing.md : spacing.xs) }]} pointerEvents="box-none">
         <View style={styles.points} accessible accessibilityLabel={inPoints(points)}>
           <Coin />
           <Text variant="heading" style={styles.pointsText}>
@@ -61,7 +72,7 @@ export function AquariumPanel({ aquarium, bottom }: { aquarium: Aquarium; bottom
         <IconButton name="settings" label="Settings" onPress={() => setSettingsOpen(true)} />
       </View>
 
-      <View style={styles.panel}>
+      <View style={[styles.panel, { top: wide ? insets.top + TOP_ROW : panelTop(height) * height }]}>
         <Choice label="Show" options={SECTIONS} value={section} onChange={setSection} />
         {/* The key starts each section at the top. */}
         <ScrollView
@@ -259,7 +270,9 @@ function Small({ children, dim = false, chosen = false }: { children: ReactNode;
 }
 
 const useStyles = makeStyles((colors) => ({
-  root: { position: 'absolute', left: 0, right: 0, top: 0, bottom: 0 },
+  root: { position: 'absolute', top: 0, bottom: 0 },
+  across: { left: 0, right: 0 },
+  wideTop: { left: 6, right: 0 },
   top: { position: 'absolute', left: 19, right: 13, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   points: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   pointsText: { fontSize: 19.5, lineHeight: 24 },
@@ -267,7 +280,6 @@ const useStyles = makeStyles((colors) => ({
     position: 'absolute',
     left: 0,
     right: 0,
-    top: `${PANEL_TOP * 100}%`,
     bottom: 0,
     paddingTop: SIDE,
     paddingHorizontal: SIDE,

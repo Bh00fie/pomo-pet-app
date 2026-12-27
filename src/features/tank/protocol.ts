@@ -31,8 +31,9 @@ export interface TankHatch {
 
 export interface TankWant {
   /** The part of the screen that is free, from 0 (the top) to 1 (the bottom). For the tank: under the
-   *  clock and above the buttons, or above the panel of My aquarium. For the egg: under its words. */
-  room: { top: number; bottom: number };
+   *  clock and above the buttons, or above the panel of My aquarium. For the egg: under its words. `left` and `right` are
+   *  shares of the width, and the whole width when they are not there. */
+  room: { top: number; bottom: number; left?: number; right?: number };
   /** The egg to open, or the animal that just came out of it. It takes the whole screen, and the
    *  tank waits behind it. */
   hatch: TankHatch | null;

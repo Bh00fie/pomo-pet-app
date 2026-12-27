@@ -6,7 +6,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { springs, useReduceMotion } from '@/anim';
 import { useAppStore } from '@/store';
-import { fonts, useTheme } from '@/theme';
+import { fonts, useLayout, useTheme } from '@/theme';
 import { Text } from '@/ui';
 import { TABS, type TabName } from './tabs';
 
@@ -38,6 +38,7 @@ export function SandBar({ tab, onChange }: { tab: TabName; onChange: (tab: TabNa
   const bottom = under(useSafeAreaInsets().bottom);
   const still = useReduceMotion() !== 1;
   const haptics = useAppStore((s) => s.settings.hapticsEnabled);
+  const { left, column } = useLayout();
   const [width, setWidth] = useState(0);
 
   const index = TABS.findIndex((t) => t.name === tab);
@@ -54,15 +55,18 @@ export function SandBar({ tab, onChange }: { tab: TabName; onChange: (tab: TabNa
   };
 
   return (
-    <View style={[styles.bar, { height }]} pointerEvents="box-none" onLayout={(e) => setWidth(e.nativeEvent.layout.width)}>
+    <View style={[styles.bar, { height }]} pointerEvents="box-none">
       <Image source={SAND[look]} fadeDuration={0} resizeMode="stretch" style={styles.sand} />
-      <Animated.View style={[styles.hill, slide]} pointerEvents="none">
-        <Image source={HILL[look]} fadeDuration={0} resizeMode="stretch" style={styles.full} />
-      </Animated.View>
-      <View style={styles.tabs} accessibilityRole="tablist">
-        {TABS.map(({ name, title }) => (
-          <Tab key={name} title={title} picture={PICTURES[name]} chosen={name === tab} still={still} bottom={bottom} onPress={() => press(name)} />
-        ))}
+      {/* The whole bar on a phone, and under the column on a wide screen. */}
+      <View style={[styles.under, { left, width: column }]} pointerEvents="box-none" onLayout={(e) => setWidth(e.nativeEvent.layout.width)}>
+        <Animated.View style={[styles.hill, slide]} pointerEvents="none">
+          <Image source={HILL[look]} fadeDuration={0} resizeMode="stretch" style={styles.full} />
+        </Animated.View>
+        <View style={styles.tabs} accessibilityRole="tablist">
+          {TABS.map(({ name, title }) => (
+            <Tab key={name} title={title} picture={PICTURES[name]} chosen={name === tab} still={still} bottom={bottom} onPress={() => press(name)} />
+          ))}
+        </View>
       </View>
     </View>
   );
@@ -98,6 +102,7 @@ function Tab({ title, picture, chosen, still, bottom, onPress }: { title: string
 const styles = StyleSheet.create({
   bar: { position: 'absolute', left: 0, right: 0, bottom: 0, zIndex: 3 },
   sand: { position: 'absolute', top: 0, left: 0, width: '100%', height: '100%', pointerEvents: 'none' },
+  under: { position: 'absolute', top: 0, bottom: 0 },
   hill: { position: 'absolute', left: 0, top: 2, width: '33.333%', height: 35 },
   full: { width: '100%', height: '100%' },
   tabs: { flex: 1, flexDirection: 'row' },

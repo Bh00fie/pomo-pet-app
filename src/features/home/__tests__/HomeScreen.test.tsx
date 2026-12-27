@@ -194,7 +194,7 @@ describe('the egg', () => {
     await press('Start');
     const { room } = mockTank.want;
     await openTab('My aquarium');
-    expect(mockTank.want.room.bottom).toBeLessThan(0.5); // above the panel
+    expect(mockTank.want.room.bottom).toBeLessThan(0.6); // above the panel
     await pass(25 * MINUTE);
     expect(screen.getByText('Session done!')).toBeTruthy();
     expect(mockTank.want.room.bottom).toBe(1); // the egg has the whole screen under its words
@@ -222,7 +222,7 @@ describe('the tabs', () => {
     expect(mockTank.want.paused).toBe(true);
     await openTab('My aquarium');
     expect(mockTank.want.paused).toBe(false);
-    expect(mockTank.want.room.bottom).toBeLessThan(0.5);
+    expect(mockTank.want.room.bottom).toBeLessThan(0.6);
   });
 
   it('only My aquarium answers to a tap on an animal, and it forgets it when you leave', async () => {

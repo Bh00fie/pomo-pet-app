@@ -5,7 +5,7 @@ import { APP } from '@/config';
 import type { SpeciesId, Stage } from '@/features/pet/model';
 import { AnimalPicture } from '@/features/tank/AnimalPicture';
 import { useAppStore } from '@/store';
-import { makeStyles, radius, spacing } from '@/theme';
+import { makeStyles, radius, spacing, useLayout } from '@/theme';
 import { Button, Text } from '@/ui';
 
 interface Step {
@@ -45,38 +45,64 @@ const STEPS: readonly Step[] = [
 export function OnboardingScreen() {
   const styles = useStyles();
   const insets = useSafeAreaInsets();
+  const { wide, left, column } = useLayout();
   const completeOnboarding = useAppStore((s) => s.completeOnboarding);
 
+  const name = (
+    <>
+      <Text variant="title" style={[styles.name, wide && { fontSize: column * 0.2, lineHeight: column * 0.22 }]}>
+        {APP.name}
+      </Text>
+      <Text style={styles.intro}>A focus timer with a tank full of animals that you earn.</Text>
+    </>
+  );
+  const steps = STEPS.map((step) => (
+    <View key={step.title} style={styles.step}>
+      <View style={styles.picture}>
+        {step.animals.map((a, i) => (
+          <AnimalPicture key={i} speciesId={a.speciesId} stage={a.stage} size={a.size} />
+        ))}
+      </View>
+      <View style={styles.words}>
+        <Text variant="heading">{step.title}</Text>
+        <Text color="inkSoft">{step.body}</Text>
+      </View>
+    </View>
+  ));
+  const button = <Button label="Fill my tank" onPress={completeOnboarding} style={styles.button} />;
+
+  if (wide) {
+    // The same two parts as the app itself: what you do on the left, and the rest next to it.
+    return (
+      <View style={[styles.root, styles.beside, { paddingLeft: left, gap: left }]}>
+        <View style={[styles.side, { width: column }]}>
+          {name}
+          {button}
+        </View>
+        <ScrollView style={styles.words} contentContainerStyle={[styles.content, styles.list]} showsVerticalScrollIndicator={false}>
+          {steps}
+        </ScrollView>
+      </View>
+    );
+  }
   return (
     <View style={[styles.root, { paddingTop: insets.top, paddingBottom: insets.bottom + spacing.md }]}>
-      <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
-        <Text variant="title" style={styles.name}>
-          {APP.name}
-        </Text>
-        <Text style={styles.intro}>A focus timer with a tank full of animals that you earn.</Text>
-
-        {STEPS.map((step) => (
-          <View key={step.title} style={styles.step}>
-            <View style={styles.picture}>
-              {step.animals.map((a, i) => (
-                <AnimalPicture key={i} speciesId={a.speciesId} stage={a.stage} size={a.size} />
-              ))}
-            </View>
-            <View style={styles.words}>
-              <Text variant="heading">{step.title}</Text>
-              <Text color="inkSoft">{step.body}</Text>
-            </View>
-          </View>
-        ))}
+      <ScrollView contentContainerStyle={[styles.content, styles.list]} showsVerticalScrollIndicator={false}>
+        {name}
+        {steps}
       </ScrollView>
-
-      <Button label="Fill my tank" onPress={completeOnboarding} />
+      {button}
     </View>
   );
 }
 
 const useStyles = makeStyles((colors) => ({
   root: { flex: 1, backgroundColor: colors.room, paddingHorizontal: spacing.lg },
+  beside: { flexDirection: 'row' },
+  side: { justifyContent: 'center', gap: spacing.lg },
+  // Not wider than is easy to read, for an iPad.
+  list: { width: '100%', maxWidth: 560, alignSelf: 'center' },
+  button: { width: '100%', maxWidth: 560, alignSelf: 'center' },
   content: { flexGrow: 1, justifyContent: 'center', gap: spacing.lg, paddingVertical: spacing.lg },
   name: { fontSize: 52, lineHeight: 56, letterSpacing: -1.2 },
   intro: { fontSize: 19, lineHeight: 26, marginTop: -spacing.sm, marginBottom: spacing.sm },

@@ -1,6 +1,6 @@
 import * as Haptics from 'expo-haptics';
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { useWindowDimensions, View } from 'react-native';
+import { View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useReduceMotion } from '@/anim';
@@ -15,9 +15,10 @@ import { TankView } from '@/features/tank/TankView';
 import { animalsToShow } from '@/features/tank/words';
 import { useTimer } from '@/features/timer';
 import { selectEgg, selectFish, selectHydrated, useAppStore } from '@/store';
-import { makeStyles, spacing, useTheme } from '@/theme';
+import { makeStyles, spacing, useLayout, useTheme } from '@/theme';
 import { Text } from '@/ui';
 import { EggScreen } from './EggScreen';
+import { LookButton } from './LookButton';
 import { TimerScreen } from './TimerScreen';
 import { roomFor } from './room';
 
@@ -35,7 +36,8 @@ const ROCKS_AFTER = 0.85;
 export function HomeScreen() {
   const styles = useStyles();
   const bottom = useBarHeight();
-  const { width, height } = useWindowDimensions();
+  const layout = useLayout();
+  const { wide } = layout;
   const { top } = useSafeAreaInsets();
   const { look } = useTheme();
   const motion = useReduceMotion();
@@ -76,7 +78,7 @@ export function HomeScreen() {
       ? { id: egg.id, kind: egg.speciesId, age: egg.stage, open: false }
       : null;
   const want: TankWant = {
-    room: roomFor(hatching ? 'egg' : tab === 'aquarium' ? 'aquarium' : 'timer', { width, height, top, bar: bottom }),
+    room: roomFor(hatching ? 'egg' : tab === 'aquarium' ? 'aquarium' : 'timer', layout, { top, bar: bottom }),
     hatch,
     cells: tank.cells,
     decor: tank.decor,
@@ -87,7 +89,8 @@ export function HomeScreen() {
     egg: tab === 'timer' && focus && (timer.isIdle || timer.isActive),
     rock: focus && timer.isRunning && timer.progress > ROCKS_AFTER,
     motion,
-    paused: (tab === 'past' && !hatching) || aquarium.settingsOpen,
+    // On a wide screen the tank stands next to Past, and not behind it.
+    paused: (tab === 'past' && !hatching && !wide) || aquarium.settingsOpen,
     picked: inAquarium ? aquarium.picked : [],
     fresh,
     merged: lastMerge,
@@ -144,8 +147,8 @@ export function HomeScreen() {
     <View style={styles.root}>
       <TankView want={want} onMessage={receive} />
 
-      {failure && tab !== 'past' && (
-        <View style={styles.failure} pointerEvents="none">
+      {failure && (wide || tab !== 'past') && (
+        <View style={[styles.failure, wide && { left: layout.left + layout.column + spacing.xxl }]} pointerEvents="none">
           <Text style={styles.centred}>The 3D tank could not start on this phone. Your {fish.length} animals are safe, and the timer still works.</Text>
         </View>
       )}
@@ -163,12 +166,17 @@ export function HomeScreen() {
         <>
           {tab === 'timer' && <TimerScreen timer={timer} ready={hydrated} bottom={bottom} />}
           {tab === 'past' && (
-            <View style={styles.cover}>
+            <View style={wide ? [styles.beside, { width: layout.left * 2 + layout.column }] : styles.cover} pointerEvents="box-none">
               <PastScreen bottom={bottom} />
             </View>
           )}
           {tab === 'aquarium' && <AquariumPanel aquarium={aquarium} bottom={bottom} />}
           <SandBar tab={tab} onChange={change} />
+          {wide && (
+            <View style={[styles.look, { top: top + spacing.md }]}>
+              <LookButton />
+            </View>
+          )}
         </>
       )}
     </View>
@@ -178,6 +186,8 @@ export function HomeScreen() {
 const useStyles = makeStyles((colors) => ({
   root: { flex: 1, backgroundColor: colors.room },
   cover: { position: 'absolute', left: 0, right: 0, top: 0, bottom: 0, backgroundColor: colors.room },
+  beside: { position: 'absolute', left: 0, top: 0, bottom: 0 },
+  look: { position: 'absolute', right: spacing.lg },
   failure: { position: 'absolute', left: spacing.xxl, right: spacing.xxl, top: '48%' },
   centred: { textAlign: 'center' },
 }));

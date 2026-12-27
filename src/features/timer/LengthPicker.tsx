@@ -5,7 +5,7 @@ import { Platform, ScrollView, View, type AccessibilityActionEvent, type NativeS
 import { useReduceMotion } from '@/anim';
 import { REWARDS, TIMER } from '@/config';
 import { useAppStore } from '@/store';
-import { fonts, makeStyles, useTheme } from '@/theme';
+import { fonts, makeStyles, useLayout, useTheme } from '@/theme';
 import { StepButton, Text } from '@/ui';
 import { isAtSessionBound, stepSessionMinutes } from './durations';
 
@@ -25,6 +25,7 @@ const minutesAt = (x: number) => MARKS[Math.min(MARKS.length - 1, Math.max(0, Ma
 export function LengthPicker({ minutes, onChange, hint }: { minutes: number; onChange: (minutes: number) => void; hint: string }) {
   const styles = useStyles();
   const { look } = useTheme();
+  const { wide } = useLayout();
   const still = useReduceMotion() !== 1;
   const haptics = useAppStore((s) => s.settings.hapticsEnabled);
   const [width, setWidth] = useState(0);
@@ -101,7 +102,7 @@ export function LengthPicker({ minutes, onChange, hint }: { minutes: number; onC
   const onAccessibilityAction = (e: AccessibilityActionEvent) => step(e.nativeEvent.actionName === 'increment' ? 1 : -1);
 
   return (
-    <View style={styles.picker}>
+    <View style={[styles.picker, wide && styles.flush]}>
       <View style={styles.row}>
         <StepButton kind="minus" label="Shorter session" disabled={isAtSessionBound(minutes, -1)} onPress={() => step(-1)} />
         <View
@@ -169,7 +170,8 @@ export function LengthPicker({ minutes, onChange, hint }: { minutes: number; onC
 }
 
 const useStyles = makeStyles((colors) => ({
-  picker: { alignSelf: 'stretch', gap: 6, paddingHorizontal: 20 },
+  picker: { width: '100%', maxWidth: 560, gap: 6, paddingHorizontal: 20 },
+  flush: { paddingHorizontal: 0 },
   row: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   ruler: { flex: 1, height: 68 },
   mark: { width: STEP, height: 56, alignItems: 'center', justifyContent: 'flex-end' },

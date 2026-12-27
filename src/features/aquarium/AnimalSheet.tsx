@@ -1,4 +1,4 @@
-import { useWindowDimensions, View } from 'react-native';
+import { View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { GROWTH } from '@/config';
@@ -6,7 +6,7 @@ import { getSpecies, nextStage } from '@/features/pet/model';
 import { STAGE_LABELS } from '@/features/pet/names';
 import { fishValue } from '@/features/pet/value';
 import { AnimalPicture } from '@/features/tank/AnimalPicture';
-import { makeStyles, spacing } from '@/theme';
+import { makeStyles, spacing, useLayout } from '@/theme';
 import { Button, IconButton, Text } from '@/ui';
 import { BottomSheet } from './BottomSheet';
 import type { AnimalGroup } from './groups';
@@ -24,14 +24,15 @@ function mergeLine({ stage, ids }: AnimalGroup): string {
 export function AnimalSheet({ aquarium }: { aquarium: Aquarium }) {
   const styles = useStyles();
   const insets = useSafeAreaInsets();
-  const { width } = useWindowDimensions();
+  const { wide, column } = useLayout();
   const { group, openGroup, sell, merge, note, undo } = aquarium;
   if (!group) return null;
 
-  const u = Math.min(width, 430) / 100;
+  const u = Math.min(column, 430) / 100;
   const { speciesId, stage, ids, unwell } = group;
   const close = () => openGroup(null);
-  const bottom = Math.max(30 * u, insets.bottom + 80);
+  // Room for the note after a sale.
+  const bottom = wide ? 88 : Math.max(30 * u, insets.bottom + 80);
 
   return (
     <BottomSheet onClose={close} over={<NoteBar note={note} onUndo={undo} bottom={insets.bottom + spacing.lg} />}>

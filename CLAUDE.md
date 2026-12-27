@@ -35,6 +35,14 @@ of memory. `HomeScreen` holds no timing rules and no game rules.
 - The bar: `navigation/SandBar.tsx`. The clock is the only timer on the screen, there is none in the
   tank. You look at the tank from outside and turn it 360 degrees.
 
+**One app, two layouts (`theme/layout.ts`).** The phone and the web version are the same code in this
+one repo. `useLayout()` says which shape to use, from the size of the window and nothing else. On a
+phone everything is stacked. From 560 wide, and about as wide as high, what you do stands in a column
+on the left and the tank gets the rest, about 60%. There the tank stays in the same place on every
+tab, and it keeps swimming next to Past. Never ask for the platform to choose a layout, an iPad on its
+side gets the wide one too. On a phone the panel of My aquarium takes 40% and the tank 60%
+(`aquarium/panelTop.ts`), which the user asked for on 2026-12-26.
+
 **To open the app on the iPhone without a computer:** `npm run expo-go -- <https address> <folder>` packs
 it as plain JavaScript with a manifest. Expo Go opens that from any https host with `exps://`, and
 without an Expo account, as long as the host sends `expo-protocol-version: 0` with `manifest.json`.

@@ -1,17 +1,15 @@
-import { useWindowDimensions, View } from 'react-native';
+import { View } from 'react-native';
 
-import { fonts, makeStyles } from '@/theme';
+import { fonts, makeStyles, useLayout } from '@/theme';
 import { Text } from '@/ui';
-import { clockSize } from './clockSize';
 
 /**
- * The time left, as big as the phone allows. Every digit sits in a box of the same width, so the
+ * The time left, as big as the screen allows. Every digit sits in a box of the same width, so the
  * numbers do not wobble as they change.
  */
 export function Clock({ time }: { time: string }) {
   const styles = useStyles();
-  const { width } = useWindowDimensions();
-  const size = clockSize(width);
+  const { clock: size } = useLayout();
   return (
     <View style={styles.row} accessible accessibilityRole="timer" accessibilityLabel={`${time} left`}>
       {[...time].map((char, i) => (
