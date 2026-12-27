@@ -20,6 +20,12 @@ const EGG = '<svg viewBox="0 0 40 40"><path d="M20 3.5C27.5 3.5 33 14 33 22.6C33
 const TAB = '<svg viewBox="0 0 32 32"><path d="M16 1.5C22.8 1.5 28.2 11.4 28.2 19.2C28.2 26.4 23.3 30.5 16 30.5S3.8 26.4 3.8 19.2C3.8 11.4 9.2 1.5 16 1.5Z" fill="#fff" stroke="#2B182B" stroke-width="2.8"/><circle cx="13" cy="9.8" r="3" fill="#E9573F"/><circle cx="20.4" cy="15.4" r="3.6" fill="#2E9C92"/><circle cx="11.2" cy="18.8" r="3.7" fill="#F2AE2E"/><circle cx="18.6" cy="24.4" r="3" fill="#74508C"/></svg>';
 /* For the web page on a phone's Home Screen: the egg in the sand. A phone rounds the corners by itself. */
 const HOME = `<svg viewBox="0 0 180 180"><rect width="180" height="180" fill="#F7B7A3"/><path d="M0 128Q45 118 90 126T180 122V180H0Z" fill="#FFF0D2"/><path d="M0 150Q45 144 90 150T180 147V180H0Z" fill="#2E9C92"/><path d="M0 161Q45 165 90 160T180 160V180H0Z" fill="#F2AE2E"/><path d="M0 171Q45 168 90 172T180 170V180H0Z" fill="#E9573F"/>${TAB.replace('<svg ', '<svg x="40" y="24" width="100" height="112" ')}</svg>`;
+/* The app's icon: the egg you get, standing in the app's own layers of sand. iOS wants one for a light Home Screen, one for a dark one,
+   and a grey one that it colours itself. */
+const icon = ({ room, glow = room, layers, egg = (s) => s }) => `<svg viewBox="0 0 1024 1024"><defs><radialGradient id="g" cx=".5" cy=".42" r=".62"><stop offset="0" stop-color="${glow}"/><stop offset="1" stop-color="${room}"/></radialGradient></defs><rect width="1024" height="1024" fill="url(#g)"/>${egg(TAB).replace('stroke-width="2.8"', 'stroke-width="1.9"').replace('<svg ', '<svg x="132" y="64" width="760" height="760" ')}<path d="M0 676Q150 640 300 668T560 690T800 664T1024 672V1024H0Z" fill="${layers[0]}"/>${[[790, 776, 796, 780], [868, 882, 862, 876], [942, 930, 948, 938], [996, 1004, 992, 1000]].map(([a, b, c, d], i) => `<path d="M0 ${a}Q256 ${b} 512 ${c}T1024 ${d}V1024H0Z" fill="${layers[i + 1]}"/>`).join('')}</svg>`;
+const DAY_ICON = icon({ room: '#F7B7A3', glow: '#FBCDBD', layers: ['#FFF0D2', '#2E9C92', '#F2AE2E', '#E9573F', '#74508C'] });
+const NIGHT_ICON = icon({ room: '#2A1D45', glow: '#2F6C8F', layers: ['#E9DCC0', '#2A8C84', '#D99C29', '#CF4D38', '#66467B'] });
+const GREY_ICON = icon({ room: '#0E0E0E', glow: '#2C2C2C', layers: ['#D6D6D6', '#6E6E6E', '#A2A2A2', '#585858', '#3A3A3A'], egg: (s) => s.replace(/#E9573F/g, '#7A7A7A').replace(/#2E9C92/g, '#8C8C8C').replace(/#F2AE2E/g, '#B4B4B4').replace(/#74508C/g, '#666666').replace(/#F58FB0/g, '#BDBDBD').replace(/#2B182B/g, '#1A1A1A') });
 const JAR = '<svg viewBox="0 0 40 40"><clipPath id="jc"><rect x="8.2" y="10.2" width="23.6" height="25.6" rx="6"/></clipPath><g clip-path="url(#jc)"><rect x="8" y="10" width="24" height="27" fill="#C9F0EA"/><path d="M8 31Q14 29 20 31T32 31V37H8Z" fill="#74508C"/><path d="M8 26Q14 28 20 26T32 26V31Q26 33 20 31T8 31Z" fill="#E9573F"/><path d="M8 21Q14 19 20 21T32 21V26Q26 28 20 26T8 26Z" fill="#F2AE2E"/></g><rect x="8.2" y="10.2" width="23.6" height="25.6" rx="6" fill="none" stroke="#2B182B" stroke-width="2.4"/><rect x="10.4" y="4.2" width="19.2" height="6" rx="2.4" fill="#fff" stroke="#2B182B" stroke-width="2.4"/></svg>';
 const TANK = '<svg viewBox="0 0 40 40"><path d="M4 14L20 6L36 14V27L20 35L4 27Z" fill="#6CC9C6"/><path d="M4 22.5L20 30.5L36 22.5V27L20 35L4 27Z" fill="#F2AE2E"/><path d="M4 22.5L20 30.5L36 22.5L20 15Z" fill="#FFF0D2"/><path d="M4 14L20 22L36 14L20 6Z" fill="#fff" fill-opacity=".35"/><path d="M4 14L20 6L36 14V27L20 35L4 27ZM4 14L20 22L36 14M20 22V35" fill="none" stroke="#2B182B" stroke-width="2.4" stroke-linejoin="round"/><path d="M27 17.5C25 15.6 21.6 15.6 20 17.4L17 15.6V20.6L20 18.8C21.6 20.6 25 20.4 27 17.5Z" fill="#E9573F"/></svg>';
 const SAND = '<svg viewBox="0 0 390 96" preserveAspectRatio="none"><path d="M0 26Q60 18 130 25T270 24T390 26V96H0Z" fill="#FFF0D2"/><path d="M0 74Q70 68 140 74T280 73T390 75V96H0Z" fill="#2E9C92"/><path d="M0 80Q80 84 160 79T300 81T390 79V96H0Z" fill="#F2AE2E"/><path d="M0 86Q60 83 130 87T270 85T390 88V96H0Z" fill="#E9573F"/><path d="M0 92Q80 90 160 92T390 91V96H0Z" fill="#74508C"/></svg>';
@@ -44,6 +50,11 @@ const SHADOW = 'drop-shadow(0 -6px 8px #2b182b26)';
 const FLAT = [
   ['favicon', TAB, 96, 96],
   ['home-screen', HOME, 180, 180],
+  ['icon', DAY_ICON, 1024, 1024],
+  ['icon-dark', NIGHT_ICON, 1024, 1024],
+  ['icon-tinted', GREY_ICON, 1024, 1024],
+  ['splash-icon', EGG, 600, 600],
+  ['adaptive-icon', EGG.replace('viewBox="0 0 40 40"', 'viewBox="-12 -12 64 64"'), 1024, 1024],
   ['bar/egg', EGG, 192, 192],
   ['bar/jar', JAR, 192, 192],
   ['bar/tank', TANK, 192, 192],

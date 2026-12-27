@@ -41,7 +41,7 @@ function brain(r, seed) {
   return sculpt((x, y, z) => { const d = egg(x, y, z, [0, .02, 0], r); return abs(d) > .04 ? d : d - .013 * Math.tanh(wave(x, y, z) * 2.2) + .006; }, [-r[0] - .03, -.05, -r[2] - .03, r[0] + .03, r[1] + .06, r[2] + .03], .0155,
     (x, y, z) => ramp(c, clamp(.12 + .55 * step(-.55, .6, wave(x, y, z)) + .4 * y / r[1])));
 }
-const tubes = () => sculpt((x, y, z) => { let d = 9; for (const [a, b, h, r] of [[.0, .0, .33, .062], [.1, .05, .22, .052], [-.03, .11, .16, .046]]) { const t = [a * 1.25, h, b * 1.25], o = finger(x, y, z, [a, -.05, b], t, r * .75, r); d = melt(d, max(o, y - h), .03); d = carve(d, finger(x, y, z, [a * 1.2, h * .45, b * 1.2], [a * 1.26, h + .05, b * 1.26], r * .5, r * .72), .012); } return d; }, [-.12, -.07, -.1, .22, .37, .22], .0155,
+const tubes = () => sculpt((x, y, z) => { let d = 9; for (const [a, b, h, r] of [[.0, .0, .33, .062], [.1, .05, .22, .052], [-.03, .11, .16, .046]]) { const t = [a * 1.25, h, b * 1.25], o = finger(x, y, z, [a, -.05, b], t, r * .75, r); d = melt(d, max(o, y - h), .03); d = carve(d, finger(x, y, z, [a * 1.2, h * .45, b * 1.2], [a * 1.26, h + .05, b * 1.26], r * .4, r * .58), .012); } return d; }, [-.12, -.07, -.1, .22, .37, .22], .013,
   (x, y, z, nx, ny) => mix(rgb('#7A3E6B'), rgb('#E9A0C4'), clamp(y * 2.6 + ny * .15)));
 
 /* A ribbon of kelp with a wavy edge. */

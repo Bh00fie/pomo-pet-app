@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from '@testing-library/react-native';
+import { act, fireEvent, render, screen } from '@testing-library/react-native';
 import React from 'react';
 
 
@@ -86,4 +86,12 @@ describe('the graph', () => {
     await press('Earlier month');
     expect(screen.getByLabelText(/^Focus each day in November, 25 min in all/)).toBeTruthy();
   });
+});
+
+it('moves on to the new day at midnight, while it is open', async () => {
+  jest.setSystemTime(new Date(2026, 11, 26, 23, 59, 30));
+  await render(<PastScreen bottom={80} />);
+  expect(screen.getByText('0 of 26 days', { exact: false })).toBeTruthy();
+  await act(async () => jest.advanceTimersByTime(60_000));
+  expect(screen.getByText('0 of 27 days', { exact: false })).toBeTruthy();
 });

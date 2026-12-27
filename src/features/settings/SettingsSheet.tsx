@@ -1,14 +1,18 @@
-import { Alert, ScrollView, Switch, View } from 'react-native';
+import Constants from 'expo-constants';
+import { Alert, Linking, Platform, ScrollView, Switch, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { LINKS } from '@/config';
 import { BottomSheet } from '@/features/aquarium/BottomSheet';
 import { getSpecies } from '@/features/pet/model';
 import { isAtSessionBound, stepSessionMinutes } from '@/features/timer/durations';
 import { canNotify } from '@/features/timer/notifications';
+import { useTimerStore } from '@/features/timer/useTimerStore';
 import type { ReduceMotionPreference } from '@/store';
 import { selectSettings, selectSpawnSpeciesId, useAppStore } from '@/store';
 import { makeStyles, spacing, useTheme, type LookPreference } from '@/theme';
 import { Button, Card, Choice, IconButton, StepButton, Text } from '@/ui';
+import { showsTestButtons } from './testing';
 
 const LOOKS: readonly { value: LookPreference; label: string }[] = [
   { value: 'auto', label: 'Automatic' },
@@ -41,10 +45,22 @@ export function SettingsSheet({ onClose }: { onClose: () => void }) {
   // so the button has to read the same checked answer or it could name an animal you will not get.
   const spawnSpeciesName = getSpecies(useAppStore(selectSpawnSpeciesId)).name;
 
+  const startOver = () => {
+    resetAll();
+    // Or a session that is still running would put an egg in the empty tank.
+    useTimerStore.getState().reset({ mode: 'focus' });
+  };
   const askToReset = () => {
-    Alert.alert('Start all over?', 'This deletes every animal, your streak and all stats, and puts the settings back. You cannot undo it.', [
+    const title = 'Start all over?';
+    const body = 'This deletes every animal, your points, your streak and all stats, and puts the settings back. You cannot undo it.';
+    // React Native has no such question in a browser.
+    if (Platform.OS === 'web') {
+      if (window.confirm(`${title}\n\n${body}`)) startOver();
+      return;
+    }
+    Alert.alert(title, body, [
       { text: 'Cancel', style: 'cancel' },
-      { text: 'Delete everything', style: 'destructive', onPress: resetAll },
+      { text: 'Delete everything', style: 'destructive', onPress: startOver },
     ]);
   };
 
@@ -122,29 +138,41 @@ export function SettingsSheet({ onClose }: { onClose: () => void }) {
           <Choice label="Less motion" options={REDUCE_MOTION} value={settings.reduceMotion} onChange={(reduceMotion) => setSettings({ reduceMotion })} />
         </Card>
 
-        {/*
-          TODO: remove or gate before EAS build submission. Merging and a newly bought species take
-          hours of real focus to reach, so these buttons hatch animals through `hatchFish`, the same
-          function a finished session uses. The dashed border says it is not part of the app.
-        */}
-        <Card style={[styles.section, styles.testing]}>
-          <Text variant="heading">For testing only</Text>
-          <Text color="inkSoft">Hatches an animal without a session. Three of the same can merge.</Text>
-          <Button small variant="quiet" label={`Hatch a ${spawnSpeciesName} Fry`} onPress={() => debugHatchFry(Date.now())} />
-          <Button small variant="quiet" label="Hatch a random Juvenile" onPress={() => debugHatchJuvenile(Date.now())} />
-          <Button
-            small
-            variant="quiet"
-            label="Give me an egg"
-            onPress={() => {
-              debugLayEgg(Date.now());
-              // Closed, so that you see the egg.
-              onClose();
-            }}
-          />
-          <Button small variant="quiet" label="Give me 50 points" onPress={() => debugAddPoints(50)} />
+        <Card style={[styles.card, styles.section]}>
+          <Text variant="heading">Your data</Text>
+          <Text color="inkSoft">Everything stays on this device. There is no account, and nothing is sent anywhere.</Text>
+          <Button small variant="quiet" label="Privacy policy" onPress={() => Linking.openURL(LINKS.privacy)} />
+          <Button small variant="quiet" label="Help" onPress={() => Linking.openURL(LINKS.help)} />
           <Button small variant="danger" label="Start all over" onPress={askToReset} />
+          <Text variant="small" color="inkSoft" style={styles.version}>
+            Version {Constants.expoConfig?.version}
+          </Text>
         </Card>
+
+        {/*
+          Merging and a newly bought species take hours of real focus to reach, so these buttons hatch
+          animals through `hatchFish`, the same function a finished session uses. The dashed border says
+          it is not part of the app.
+        */}
+        {showsTestButtons && (
+          <Card style={[styles.section, styles.testing]}>
+            <Text variant="heading">For testing only</Text>
+            <Text color="inkSoft">Hatches an animal without a session. Three of the same can merge.</Text>
+            <Button small variant="quiet" label={`Hatch a ${spawnSpeciesName} Fry`} onPress={() => debugHatchFry(Date.now())} />
+            <Button small variant="quiet" label="Hatch a random Juvenile" onPress={() => debugHatchJuvenile(Date.now())} />
+            <Button
+              small
+              variant="quiet"
+              label="Give me an egg"
+              onPress={() => {
+                debugLayEgg(Date.now());
+                // Closed, so that you see the egg.
+                onClose();
+              }}
+            />
+            <Button small variant="quiet" label="Give me 50 points" onPress={() => debugAddPoints(50)} />
+          </Card>
+        )}
       </ScrollView>
     </BottomSheet>
   );
@@ -160,5 +188,6 @@ const useStyles = makeStyles((colors) => ({
   line: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
   grow: { flex: 1 },
   minutes: { minWidth: 58, textAlign: 'center' },
+  version: { textAlign: 'center' },
   testing: { backgroundColor: 'transparent', borderWidth: 2, borderStyle: 'dashed', borderColor: colors.inkSoft },
 }));

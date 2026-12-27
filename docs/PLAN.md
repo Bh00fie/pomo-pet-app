@@ -8,6 +8,9 @@
 > The timer, penalty, reward, merge and purchase rules still hold. The checklist below has been
 > updated. The last commit with the 2D version is `1669127`. See `CLAUDE.md`.
 
+> **2026-12-27: getting into the App Store has its own page, [APP_STORE.md](APP_STORE.md).** The on-device checklist below is
+> still the thing to do first, and again in TestFlight.
+
 Status legend: [ ] not started · [~] in progress · [x] done
 
 Reordered from the original account-first sequence: everything through M6a is built and fully

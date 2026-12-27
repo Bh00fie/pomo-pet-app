@@ -109,11 +109,11 @@ interface AppActions {
    * but the guard lives here too so it can never be bypassed by a stray call.
    */
   setActiveSpecies: (speciesId: SpeciesId) => void;
-  /** Test/dev affordance — wipes persisted state back to defaults. */
+  /** Wipes everything back to the defaults. Stop the timer first (`SettingsSheet`). */
   resetAll: () => void;
 
   // --- Debug-only actions (added post-M6a review; updated for the reward rearchitecture) -------
-  // TODO: remove or gate before EAS build submission. These exist only so the debug affordance
+  // Only shown while testing (`settings/testing.ts`). These exist only so the debug affordance
   // that makes merge and species variety reachable during on-device testing survives the XP
   // model's removal. Each one calls straight into the same hatch primitive (`hatchFish` from
   // `reward.ts`) the real session-completion path uses — never a parallel simulation of it.
@@ -329,7 +329,6 @@ export const useAppStore = create<AppStore>()(
       resetAll: () => set({ ...initialPersisted, lastMerge: null, lastSale: null }),
 
       // --- Debug-only actions (added post-M6a review; updated for the reward rearchitecture) ---
-      // TODO: remove or gate before EAS build submission.
       debugHatchFry: (now) =>
         set((s) => {
           const activeSpeciesId = resolveSpawnSpeciesId(s);

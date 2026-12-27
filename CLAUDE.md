@@ -11,6 +11,12 @@ has not been done yet. The most important next step is that checklist in `docs/P
 first. Then warming the egg with a finger, turning the tank, and that the timer and the penalty
 still behave.
 
+**The user asked to get it ready for the App Store on 2026-12-27.** `docs/APP_STORE.md` says what is done and
+what only he can do. No store build has been made yet, because that needs his Apple account. The app's Settings
+link to a help page and a privacy policy in the `mainportfolio` repo (`public/pomo-pet/`). **The policy says the app
+collects and sends nothing. Anything that changes that has to change the policy, the privacy manifest in `app.json`
+and Apple's privacy form too.**
+
 ## What this is
 
 An iOS Pomodoro timer. Each completed focus session gives an egg. You warm it with a finger and an
@@ -253,7 +259,8 @@ The user agreed these rules on 2026-12-26. They are pure functions in `src/featu
 - Settings has test buttons: hatch a Fry or a random Juvenile, lay an egg, add 50 points. They use the
   same functions and species resolution as real sessions, and do not touch stats, streak or health.
   Keep it so.
-- **It must be removed or gated (`__DEV__`) before any release build.** TODOs mark both places.
+- `settings/testing.ts` decides who sees them: while developing, in Expo Go and in the browser copy. **Never in a
+  TestFlight or App Store build.** If the browser copy ever becomes public, take it out there too.
 
 ## Testing
 
@@ -283,8 +290,7 @@ The user agreed these rules on 2026-12-26. They are pure functions in `src/featu
 - Only the same species can merge. Keep it that way?
 - Merging three animals of which one is unwell gives a healthy one. That can then be sold, so it goes
   round the rule above. Should the new one stay unwell?
-- `PastScreen` reads `now` at render, so it can be stale after midnight.
-- "Start all over" (reset) also shows onboarding again, and does not stop a running timer.
+- "Start all over" also shows onboarding again. Is that wanted?
 
 ## Decided constraints
 
@@ -311,6 +317,7 @@ project — the user has asked for this explicitly.
 
 ## Key docs
 
+- `docs/APP_STORE.md`: what is ready for the App Store, and the steps that are left
 - `docs/MVP.md`: what is in scope for v1, and the definition of done
 - `docs/PLAN.md`: build sequence and the on-device checklist
 - `docs/FUTURE_FEATURES.md`: parked ideas

@@ -9,6 +9,12 @@ export const APP = {
   storageKey: 'pomo-pet-store',
 } as const;
 
+/** Public pages. The App Store asks for both, and for a way to the first one inside the app. */
+export const LINKS = {
+  privacy: 'https://abhinandanthour.com/pomo-pet/privacy/',
+  help: 'https://abhinandanthour.com/pomo-pet/',
+} as const;
+
 export const TIMER = {
   defaultWorkMinutes: 25,
   defaultShortBreakMinutes: 5,

@@ -7,8 +7,8 @@ import { act, fireEvent, render, screen } from '@testing-library/react-native';
 import React from 'react';
 import { Alert } from 'react-native';
 
-
 import { GOLDEN_KOI_SPECIES_ID, STARTER_SPECIES_ID } from '@/features/pet/model';
+import { useTimerStore } from '@/features/timer/useTimerStore';
 import { useAppStore } from '@/store';
 import { SettingsSheet } from '../SettingsSheet';
 
@@ -79,6 +79,7 @@ describe('SettingsSheet: the testing buttons', () => {
   it('asks before deleting everything', async () => {
     const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => {});
     useAppStore.getState().debugHatchFry(0);
+    useTimerStore.getState().start();
     await render(<SettingsSheet onClose={onClose} />);
 
     await fireEvent.press(screen.getByText('Start all over'));
@@ -88,6 +89,7 @@ describe('SettingsSheet: the testing buttons', () => {
     expect(buttons.find((b) => b.style === 'cancel')!.onPress).toBeUndefined();
     await act(async () => buttons.find((b) => b.style === 'destructive')!.onPress!());
     expect(fish()).toHaveLength(0);
+    expect(useTimerStore.getState().timer.status).toBe('idle');
     alert.mockRestore();
   });
 

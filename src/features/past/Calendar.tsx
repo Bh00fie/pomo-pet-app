@@ -23,11 +23,13 @@ const MIN_TEXT = 13.5;
 interface CalendarProps {
   month: PastMonth;
   width: number;
+  /** How far days in a row that carry on into another week stick out at the side. */
+  overhang: number;
   selected: number | null;
   onPress: (day: number) => void;
 }
 
-export function Calendar({ month, width, selected, onPress }: CalendarProps) {
+export function Calendar({ month, width, overhang, selected, onPress }: CalendarProps) {
   const unit = width / 90;
   const column = width / 7;
   const height = 15.4 * unit;
@@ -46,7 +48,7 @@ export function Calendar({ month, width, selected, onPress }: CalendarProps) {
       </View>
       <View style={{ height: rows * step - 1.7 * unit, marginTop: 1.2 * unit }}>
         {month.runs.map((run) => (
-          <Tank key={`${run.row}-${run.from}`} run={run} days={month.days} lead={month.lead} unit={unit} column={column} top={run.row * step} height={height} />
+          <Tank key={`${run.row}-${run.from}`} run={run} days={month.days} lead={month.lead} unit={unit} column={column} overhang={overhang} top={run.row * step} height={height} />
         ))}
         {month.days.map((day) => {
           const at = month.lead + day.day - 1;
@@ -73,6 +75,7 @@ interface TankProps {
   lead: number;
   unit: number;
   column: number;
+  overhang: number;
   top: number;
   height: number;
 }
@@ -83,11 +86,11 @@ interface TankProps {
  * Three layers: the water, the sand, and the glass on top. The sand is cut to the shape of the tank
  * and runs on under the glass, so it follows the round corners and never lies over the edge.
  */
-function Tank({ run, days, lead, unit, column, top, height }: TankProps) {
+function Tank({ run, days, lead, unit, column, overhang, top, height }: TankProps) {
   const { look, colors } = useTheme();
   const tank = TANK[look];
-  const left = run.continuesFrom ? -5 * unit : run.from * column + 0.5 * unit;
-  const right = run.continuesTo ? 7 * column + 5 * unit : (run.to + 1) * column - 0.5 * unit;
+  const left = run.continuesFrom ? -overhang : run.from * column + 0.5 * unit;
+  const right = run.continuesTo ? 7 * column + overhang : (run.to + 1) * column - 0.5 * unit;
   const radius = 3.6 * unit;
   const corners = {
     borderTopLeftRadius: run.continuesFrom ? 0 : radius,

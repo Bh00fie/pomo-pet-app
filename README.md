@@ -4,7 +4,7 @@ An iPhone focus timer with a 3D tank full of animals that you earn. Finish a foc
 
 It is made for the iPhone, and the same code also runs in a browser on a computer, with a layout of its own. It is built with React Native, Expo and three.js. There is no account and no server: everything stays on your phone or in your browser.
 
-It is not on the App Store yet, and the check on a real iPhone is still to be done. The name may still change.
+It is not on the App Store yet. The [store build is prepared](docs/APP_STORE.md), and the full check on a real iPhone is still to be done. The name may still change.
 
 <p>
   <img src="docs/images/timer-day.webp" width="24%" alt="The Timer tab by day: a clock that says 25:00, a ruler for the length, and a glass tank with layers of coloured sand and swimming animals">
@@ -116,7 +116,7 @@ Known limits:
 - Locking the phone by hand for more than 8 seconds counts as leaving.
 - Only animals of the same kind can merge.
 - Nothing can be bought with real money. The last commit with the demo payment code is `5812686`.
-- Settings has a testing panel that hatches animals and gives points. It must be removed before any release.
+- Settings has a testing panel that hatches animals and gives points. It shows in Expo Go and in the browser copy, and never in a store build.
 - An animal for every session may be too generous. Only real use will tell.
 
 ## Run it

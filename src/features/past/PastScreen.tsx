@@ -9,6 +9,7 @@ import { Text } from '@/ui';
 import { Calendar } from './Calendar';
 import { Graph } from './Graph';
 import { bestWeekday, daysInRow, firstMonthOffset, longestRow, monthOf, WEEKDAYS, weekdayOf, type PastMonth } from './past';
+import { useToday } from './useToday';
 
 /** Keeps the calendar a phone's size on an iPad. */
 const MAX_CALENDAR = 460;
@@ -38,7 +39,7 @@ export function PastScreen({ bottom }: { bottom: number }) {
   const [offset, setOffset] = useState(0);
   const [selected, setSelected] = useState<number | null>(null);
 
-  const now = new Date();
+  const now = useToday();
   const month = monthOf(focusMsByDate, now, offset);
   const width = calendarWidth(layout, bottom);
   const unit = width / 90;
@@ -74,7 +75,8 @@ export function PastScreen({ bottom }: { bottom: number }) {
           <Text style={styles.big}>
             <Text style={[styles.big, styles.heavy]}>{month.focusedDays}</Text> of {plural(month.countedDays, 'day')}
           </Text>
-          <Calendar month={month} width={width} selected={selected} onPress={press} />
+          {/* On a phone they reach the edge of the screen. On a wide one the numbers stand there. */}
+          <Calendar month={month} width={width} overhang={layout.wide ? spacing.sm : 5 * unit} selected={selected} onPress={press} />
           <Text style={[styles.tip, { marginTop: 3.4 * unit }]}>
             <Tip month={month} selected={selected} now={now} offset={offset} />
           </Text>

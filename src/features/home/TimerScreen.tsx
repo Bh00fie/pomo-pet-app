@@ -3,6 +3,7 @@ import { View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { daysInRow } from '@/features/past/past';
+import { useToday } from '@/features/past/useToday';
 import { Clock } from '@/features/tank/Clock';
 import { hatchPreview, unwellMessage } from '@/features/tank/words';
 import { useTimerStore, type useTimer } from '@/features/timer';
@@ -33,7 +34,7 @@ export function TimerScreen({ timer, ready, bottom }: TimerScreenProps) {
   const setSettings = useAppStore((s) => s.setSettings);
   const spawnSpeciesId = useAppStore(selectSpawnSpeciesId);
   const fish = useAppStore(selectFish);
-  const inRow = daysInRow(useAppStore(selectStats).focusMsByDate, new Date());
+  const inRow = daysInRow(useAppStore(selectStats).focusMsByDate, useToday());
   const leftEarly = useTimerStore((s) => s.leftEarly);
 
   /** The length under the pointer while the ruler moves. It is saved when the ruler rests, because
