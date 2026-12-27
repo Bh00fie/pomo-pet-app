@@ -4,7 +4,7 @@ An iPhone focus timer with a 3D tank full of animals that you earn. Finish a foc
 
 It is made for the iPhone, and the same code also runs in a browser on a computer, with a layout of its own. It is built with React Native, Expo and three.js. It works without an account, and then everything stays on your phone or in your browser. With one, your tank is on all your devices.
 
-It is not on the App Store yet. The [store build is prepared](docs/APP_STORE.md), and the full check on a real iPhone is still to be done. The name may still change.
+It is not on the App Store yet. The [store build is prepared](docs/APP_STORE.md), and [this is what is left](#before-the-app-store). The name may still change.
 
 <p>
   <img src="docs/images/timer-day.webp" width="24%" alt="The Timer tab by day: a clock that says 25:00, a ruler for the length, and a glass tank with layers of coloured sand and swimming animals">
@@ -111,8 +111,19 @@ The rules of the game are plain TypeScript functions with no React, React Native
 | --- | --- |
 | Built | Timer, 3D tank, eggs, fifteen animals, merging, sick animals, points, selling, a shop, a tank that grows, day and night, the Past calendar, a layout for computers, optional accounts, settings and first-launch guide |
 | Tested | 886 automated tests in 49 files and a type check, run by GitHub on every change. The screens were also clicked through in a browser |
-| Not done | The [check on a real iPhone](docs/PLAN.md#consolidated-on-device-checklist--everything-to-test-on-your-phone-all-six-milestones), starting with heat and battery over a full session |
-| After that | Decide whether to join the Apple Developer Program, then add real payments and release |
+| Not checked | Anything on a real iPhone yet, and accounts with real people. Everything so far ran in a browser and in tests |
+
+### Before the App Store
+
+- [ ] A full 25-minute session on a real iPhone: heat, battery, and the message at the end. The [checklist](docs/PLAN.md#consolidated-on-device-checklist--everything-to-test-on-your-phone-all-six-milestones) has the rest
+- [ ] One account on two devices, with the real Firebase
+- [ ] The final name
+- [ ] The help page and the privacy policy online
+- [ ] The first real build in TestFlight, which needs the Apple Developer Program
+- [ ] Decide whether locking the phone should count as leaving. Changing it needs a real build too
+- [ ] The store page filled in and sent to Apple
+
+The first version is free, with nothing to buy for money. Apple and Google login on the iPhone come together, in the first version or soon after. The commands for every step are in [docs/APP_STORE.md](docs/APP_STORE.md).
 
 Known limits:
 
@@ -184,10 +195,11 @@ scripts/         Pack the tank, draw the pictures, pack the app for Expo Go or a
 docs/            Plans, and the pictures on this page
 ```
 
-Built with Expo Router, React Native 0.88, React 19, three.js, Reanimated 4, Zustand and AsyncStorage. The typeface is [Gabarito](https://fonts.google.com/specimen/Gabarito). For the iPhone first. Android has not been tried.
+Built with Expo Router, React Native 0.88, React 19, three.js, Reanimated 4, Zustand and AsyncStorage, with Firebase for the optional accounts. The typeface is [Gabarito](https://fonts.google.com/specimen/Gabarito). For the iPhone first. Android has not been tried.
 
 ## More detail
 
+- [Getting it into the App Store](docs/APP_STORE.md)
 - [What version 1 includes](docs/MVP.md)
 - [The build plan, review notes and iPhone checklist](docs/PLAN.md)
 - [Ideas for later](docs/FUTURE_FEATURES.md)
