@@ -5,16 +5,16 @@ import { K } from './kit.js';
 import './shape.js';
 import './creatures.js';
 import './friends.js';
-import { eggShape } from './egg.js';
+import { smallEgg } from './egg.js';
 import { insideGrid } from '../plan';
 
 const { Plan, C, col, lerp, clamp, ease } = K;
-const { sin, cos, PI, min, max, abs, round, hypot, exp, atan2 } = Math;
+const { sin, cos, PI, min, max, abs, round, hypot, exp, atan2, sqrt } = Math;
 
 const LAYERS = ['#74508C', '#E9573F', '#F2AE2E', '#2E9C92', '#FFF0D2'], THICK = [.12, .18, .1, .2, .14];
 const SAND = .82, WATER = 2.02, BEND = .44;
 const SPEED = .36;   // one speed for every swimmer, so nobody swims through a slower one
-const M = new T.Matrix4(), V = new T.Vector3();
+const M = new T.Matrix4(), V = new T.Vector3(), O = [0, 0], P = [0, 0], N = [0, 0];
 
 /* Everything that changes between day and night. At night the room is dark and the tank is the lamp. */
 const DAY = { sky: '#ffffff', ground: '#e8c9b0', soft: 1.75, sun: '#fff5e4', bright: 2.1, front: .35, far: '#1fa3a6', near: '#8cf0e6', nearA: .15, top: '#dffffa', shade: '#7a2c22', shadeA: .45, rim: '#fff3ea', foot: '#2B182B' };
@@ -102,8 +102,9 @@ export class Tank {
       const a = min(.05, THICK[i] * .4, (THICK[i + 1] ?? 1) * .4);
       return y + a * (sin(x * 1.9 + i * 2.1) * .7 + sin(z * 2.2 - i * 1.3) * .7);
     };
-    THICK.forEach((_, i) => { this.add(new T.Mesh(K.walls(lines, (x, z) => top(i - 1, x, z), (x, z) => top(i, x, z)), std(LAYERS[i], { map: K.grain(), roughness: 1 }))).receiveShadow = true; });
-    this.add(new T.Mesh(K.sheet(plan.lines(-.01, BEND), SAND), std(LAYERS[4], { map: K.grain(), roughness: 1 }))).receiveShadow = true;
+    const layers = THICK.map((_, i) => new T.Mesh(K.walls(lines, (x, z) => top(i - 1, x, z), (x, z) => top(i, x, z)), std(LAYERS[i], { map: K.grain(), roughness: 1 })));
+    layers.push(new T.Mesh(K.sheet(plan.lines(-.01, BEND), SAND), std(LAYERS[4], { map: K.grain(), roughness: 1 }))); layers.forEach((m) => { m.receiveShadow = true; });
+    this.add(...K.fuse(layers));
     this.shade = this.add(K.shadow(plan, DAY.shade, DAY.shadeA));
   }
 
@@ -121,25 +122,26 @@ export class Tank {
   }
 
   decorate() {
-    const { cells } = this.plan, pot = potAt(cells), pad = new T.Shape();
+    const { cells } = this.plan, pot = potAt(cells), pad = new T.Shape(), still = [];
     pad.moveTo(0, 0); pad.absarc(0, 0, 1, .28, PI * 2 - .12, false);
     const leaf = new T.ShapeGeometry(pad, 26); leaf.rotateX(-PI / 2);
     cells.forEach(([i, j]) => {
       const own = this.decor[i + ',' + j], cave = own ? own === 'pot' : i === pot[0] && j === pot[1], k = own ? OWN[own] : kind(i, j);
       const g = cave ? DECOR.pot() : k === 1 || k === 5 ? DECOR.coral(k === 5 ? '#FFA53D' : undefined) : k === 0 || k === 3 ? DECOR.weed(min(1.15, (WATER - SAND) * (k ? .55 : .75))) : k === 2 ? DECOR.star() : null;
-      if (g) { g.position.set(i * C - (cave ? 0 : .3), SAND, j * C - (cave ? .1 : .3)); this.add(g); }
+      if (g) { g.position.set(i * C - (cave ? 0 : .3), SAND, j * C - (cave ? .1 : .3)); g.traverse((m) => { if (m.isMesh) still.push(m); }); }
       if ((((i * 2 + j) % 3) + 3) % 3 === 1) [[-.34, .3, .17], [-.12, .42, .1]].forEach(([x, z, s], q) => {
-        const m = this.add(new T.Mesh(leaf, std(q ? '#4f9a4c' : '#377f46', { side: T.DoubleSide })));
+        const m = new T.Mesh(leaf, std(q ? '#4f9a4c' : '#377f46', { side: T.DoubleSide })); still.push(m);
         m.scale.setScalar(s); m.position.set(i * C + x, WATER + .02, j * C + z); m.rotation.y = i + q * 2; m.renderOrder = 9; m.castShadow = true;
       });
     });
+    if (still.length) this.add(...K.fuse(still));
   }
 
   /* The egg, bubbles, glowing specks at night, rings round picked animals, and the squares you can add. */
   extras() {
     const { plan } = this, [ei, ej] = plan.cells[plan.cells.length - 1], many = (geo, mat, n, order) => { const m = this.add(new T.InstancedMesh(geo, mat, n)); m.frustumCulled = false; m.renderOrder = order; return m; };
     this.eggAt = new T.Vector3(ei * C + .3, SAND + .18, ej * C + .3); this.popAt = this.eggAt.clone();
-    this.egg = this.add(eggShape().g); this.egg.scale.setScalar(.001); this.eggSize = 0;
+    this.egg = this.add(smallEgg()); this.egg.scale.setScalar(.001); this.eggSize = 0;
     this.bub = many(new T.SphereGeometry(.5, 10, 8), new T.MeshStandardMaterial({ color: '#ffffff', transparent: true, opacity: .65, roughness: .2 }), 26, 7);
     this.specks = many(new T.SphereGeometry(.5, 6, 5), new T.MeshBasicMaterial({ color: '#c9fff2', transparent: true, opacity: .9, depthWrite: false }), 44, 7); this.specks.visible = false;
 
@@ -237,7 +239,7 @@ export class Tank {
     this.animals.forEach((f) => this.swimmer(f, T0, dt, calm));
     this.order.forEach((f) => {
       const p = f.g.position; if (f.flying) return;
-      f.meets.forEach(({ o, reach, dir }) => { const q = o.g.position, k = ease(clamp((reach - hypot(p.x - q.x, p.z - q.z)) / .3)); if (k) p.y = lerp(p.y, dir < 0 ? min(p.y, q.y - o.low - f.up - .03) : max(p.y, q.y + o.up + f.low + .03), k); });
+      for (const { o, reach, dir } of f.meets) { const q = o.g.position, x = p.x - q.x, z = p.z - q.z; if (x * x + z * z >= reach * reach) continue; const k = ease(clamp((reach - sqrt(x * x + z * z)) / .3)); p.y = lerp(p.y, dir < 0 ? min(p.y, q.y - o.low - f.up - .03) : max(p.y, q.y + o.up + f.low + .03), k); }
       p.y = lerp(clamp(p.y, SAND + .04 + f.low, max(f.y, WATER - .05 - f.up)), SAND + .05 + f.low, f.sunk);
     });
     this.leaving = this.leaving.filter(({ f, from, at }) => { const k = ease((t - at) / .7); f.g.position.lerpVectors(from, this.popAt, k); f.g.scale.setScalar(max(.001, 1 - k * .75)); f.g.rotation.y += dt * 9 * k; f.body.step(t * 9, t); if (k < 1) return true; this.drop(f.g); return false; });
@@ -253,8 +255,8 @@ export class Tank {
     this.specks.visible = this.dark > .02;
     if (this.specks.visible) { for (let i = 0; i < 44; i++) { const [ci, cj] = this.plan.cells[i % this.plan.cells.length], a = (i * .618) % 1, b = (i * .7549) % 1, c = (i * .5698) % 1, r = this.dark * (.012 + .022 * max(0, sin(T0 * (.6 + b) + i * 2)) ** 2); M.makeScale(r, r, r).setPosition((ci + (a - .5) * .8) * C + .1 * sin(T0 * .3 + i), lerp(SAND + .1, WATER - .1, c) + .07 * sin(T0 * .5 + i * 1.7), (cj + (b - .5) * .8) * C + .1 * cos(T0 * .27 + i)); this.specks.setMatrixAt(i, M); } this.specks.instanceMatrix.needsUpdate = true; }
 
-    this.ghost.visible = this.edit > .01; this.ghost.material.opacity = this.edit * (.72 + sin(t * 3) * .18); this.ghost.material.color.set(this.dark > .5 ? '#9ffcf0' : '#ffffff');
-    this.rings.forEach((s, i) => { const f = this.animals.get((this.picked || [])[i]); s.visible = !!f; if (f) { s.position.copy(f.g.position); s.position.y += (f.up - f.low) / 2; s.scale.setScalar(f.long * 1.12 + .22 + .03 * sin(t * 4)); s.material.rotation = t * .5; s.material.color.set('#FFD84D'); } });
+    this.ghost.visible = this.edit > .01; if (this.ghost.visible) { this.ghost.material.opacity = this.edit * (.72 + sin(t * 3) * .18); this.ghost.material.color.set(this.dark > .5 ? '#9ffcf0' : '#ffffff'); }
+    this.rings.forEach((s, i) => { const f = this.picked && this.animals.get(this.picked[i]); s.visible = !!f; if (f) { s.position.copy(f.g.position); s.position.y += (f.up - f.low) / 2; s.scale.setScalar(f.long * 1.12 + .22 + .03 * sin(t * 4)); s.material.rotation = t * .5; s.material.color.set('#FFD84D'); } });
   }
 
   swimmer(f, t, dt, calm) {
@@ -266,7 +268,7 @@ export class Tank {
     } else {
       /* A sick one waits on the sand. Afterwards it catches up without ever swimming backwards. */
       const T1 = this.way.total; f.lag += k * SPEED * dt * calm; if (f.lag > T1 / 2) f.lag -= T1; if (f.lag < -T1 / 2) f.lag += T1; if (k < 1) f.lag -= clamp(f.lag * .5, -.28, .4) * dt * calm * (1 - k);
-      const d = f.at + t * SPEED - f.lag + .45 * sin(t * .31 + seed) * (1 - k), L = f.long * .42, s = d / T1 * f.way.total, o = f.way.at(s), p = f.way.at(s - L), n = f.way.at(s + L);
+      const d = f.at + t * SPEED - f.lag + .45 * sin(t * .31 + seed) * (1 - k), L = f.long * .42, s = d / T1 * f.way.total, o = f.way.at(s, O), p = f.way.at(s - L, P), n = f.way.at(s + L, N);
       /* Nose, middle and tail all sit on the route, and the body bends between them. */
       const yaw = atan2(-(n[1] - p[1]), n[0] - p[0]), off = ((p[0] + n[0]) / 2 - o[0]) * sin(yaw) + ((p[1] + n[1]) / 2 - o[1]) * cos(yaw), half = hypot(n[0] - p[0], n[1] - p[1]) / 2, most = .7 / f.long, drift = a.layer === 'drift';
       a.turn(drift ? 0 : clamp(off / max(.01, half * half), -most, most));
@@ -279,18 +281,19 @@ export class Tank {
 
   /* ---------- looking at it ---------- */
 
-  /* The camera stays outside and can go all the way round. The tank keeps the same size on screen while it turns. */
+  /* The camera stays outside and can go all the way round. The tank keeps the same size on screen while it turns.
+     eye.side and eye.span say which part of the window it stands in: how far from the middle, and how wide. */
   camera(w, h) {
-    const o = this.eye, c = this.cam || (this.cam = new T.PerspectiveCamera(15, 1, 1, 160)), dt = this.dt || 0, q = 1 - exp(-dt * 5), b = this.plan.box, pad = .26 + this.edit * C * .72, X = b.x1 - b.x0 + pad * 2, Z = b.z1 - b.z0 + pad * 2, start = clamp(.62 - (Z - X) / max(X, Z) * .7, .3, 1.2);
+    const o = this.eye, room = w * (o.span || 1), zoom = lerp(o.zoom, min(o.zoom, 1), this.edit),   // while you change the shape, all of it has to be in view
+      c = this.cam || (this.cam = new T.PerspectiveCamera(15, 1, 1, 160)), dt = this.dt || 0, q = 1 - exp(-dt * 5), b = this.plan.box, pad = .26 + this.edit * C * .72, X = b.x1 - b.x0 + pad * 2, Z = b.z1 - b.z0 + pad * 2, start = clamp(.62 - (Z - X) / max(X, Z) * .7, .3, 1.2);
     if (o.tour !== undefined) { o.tour += dt / 7; o.turn = -2 * PI * (1 - ease(o.tour)); if (o.tour >= 1) { o.turn = 0; o.tour = undefined; } }
-    o.turn += (o.push || 0) * dt; o.push = (o.push || 0) * exp(-dt * 2.4); if (abs(o.push) < .01) o.push = 0;
     if (o.to !== undefined) { o.turn = lerp(o.turn, o.to, dt ? q : 1); if (abs(o.turn - o.to) < .002) o.to = undefined; }
     const az = start + o.turn, el = clamp(lerp(.66 + o.tilt, max(.82, .66 + o.tilt), this.edit), .16, 1.35), wide = (a) => X * abs(cos(a)) + Z * abs(sin(a)), W = lerp(wide(az), max(wide(start), max(X, Z)), .75), tall = (X * abs(sin(az)) + Z * abs(cos(az))) * sin(el) + 2.3 * cos(el);
-    const want = { x: this.plan.mid[0], z: this.plan.mid[1], px: min(w * .918 / W, h * (o.fit || .5375) / tall, w * .236) }, v = o.v || (o.v = { ...want }); for (const k in want) v[k] = lerp(v[k], want[k], q);
-    const d = (h / 2) / (v.px * o.zoom) / Math.tan(c.fov * PI / 360), y = 1.1;
+    const want = { x: this.plan.mid[0], z: this.plan.mid[1], px: min(room * .918 / W, h * (o.fit || .5375) / tall, room * .236) }, v = o.v || (o.v = { ...want }); for (const k in want) v[k] = lerp(v[k], want[k], q);
+    const d = (h / 2) / (v.px * zoom) / Math.tan(c.fov * PI / 360), y = 1.1;
     c.position.set(v.x + sin(az) * cos(el) * d, y + sin(el) * d, v.z + cos(az) * cos(el) * d); c.lookAt(v.x, y, v.z); this.face.position.copy(c.position);
-    c.aspect = w / h; c.near = max(1, d - 16); c.far = d + 26; c.setViewOffset(w, h, 0, -(o.drop ?? .075) * h, w, h); c.updateProjectionMatrix(); c.updateMatrixWorld();
-    this.scale = v.px * o.zoom; return c;
+    c.aspect = w / h; c.near = max(1, d - 16); c.far = d + 26; c.setViewOffset(w, h, -(o.side || 0) * w, -(o.drop ?? .075) * h, w, h); c.updateProjectionMatrix(); c.updateMatrixWorld();
+    this.scale = v.px * zoom; return c;
   }
   /* Which square is under a tap. x and y run from 0 to 1. */
   square(x, y) { const r = new T.Raycaster(); r.setFromCamera(new T.Vector2(x * 2 - 1, 1 - y * 2), this.cam); const hit = r.ray.intersectPlane(new T.Plane(new T.Vector3(0, 1, 0), -WATER), V); return hit ? [round(hit.x / C), round(hit.z / C)] : null; }

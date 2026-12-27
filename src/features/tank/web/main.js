@@ -11,6 +11,8 @@ try {
     show,
     sync(want) {
       document.body.className = want.night ? 'night' : 'day';
+      const { left = 0, right = 1 } = want.room;   // the light behind the tank stands where the tank stands
+      document.body.style.setProperty('--middle', (left + right) * 50 + '%'); document.body.style.setProperty('--wide', (right - left) * 75 + '%');
       show.sync(want);
       /* VoiceOver cannot see inside a picture or hold it, so every animal is also a button, and so is opening the egg. */
       const button = (text, press) => { const b = document.createElement('button'); b.textContent = text; b.onclick = press; return b; };

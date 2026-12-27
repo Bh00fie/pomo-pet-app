@@ -35,7 +35,7 @@ import { K } from './kit.js';
       if (walk.length < 2) { const [i, j] = list[0], r = .3; return this.curve([[r, 0], [0, r], [-r, 0], [0, -r]].map(([a, b]) => [i * C + a, j * C + b])); }
       const pts = []; walk.forEach((c, n) => { const a = walk[(n + walk.length - 1) % walk.length], b = walk[(n + 1) % walk.length], u = [c[0] - a[0], c[1] - a[1]], v = [b[0] - c[0], b[1] - c[1]], x = c[0] * C, z = c[1] * C, pu = [-u[1] * lane, u[0] * lane], pv = [-v[1] * lane, v[0] * lane]; if (u[0] === -v[0] && u[1] === -v[1]) pts.push([x + pu[0], z + pu[1]], [x + u[0] * .3, z + u[1] * .3], [x + pv[0], z + pv[1]]); else pts.push(u[0] === v[0] && u[1] === v[1] ? [x + pu[0], z + pu[1]] : [x + pu[0] + pv[0], z + pu[1] + pv[1]]); }); return this.curve(pts);
     }
-    curve(P) { const S = [], n = P.length, N = 14; for (let k = 0; k < n; k++) { const a = P[k], b = P[(k + 1) % n], c = P[(k + 2) % n], m = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2], e = [(b[0] + c[0]) / 2, (b[1] + c[1]) / 2]; for (let i = 0; i < N; i++) { const t = i / N, q = 1 - t; S.push([q * q * m[0] + 2 * q * t * b[0] + t * t * e[0], q * q * m[1] + 2 * q * t * b[1] + t * t * e[1]]); } } const L = [0]; for (let i = 1; i <= S.length; i++) { const a = S[i - 1], b = S[i % S.length]; L.push(L[i - 1] + Math.hypot(b[0] - a[0], b[1] - a[1])); } const total = L[S.length]; return { total, at(s) { s = ((s % total) + total) % total; let lo = 0, hi = S.length; while (hi - lo > 1) { const m = (lo + hi) >> 1; if (L[m] <= s) lo = m; else hi = m; } const a = S[lo], b = S[(lo + 1) % S.length], f = (s - L[lo]) / (L[lo + 1] - L[lo] || 1); return [a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f]; } }; }
+    curve(P) { const S = [], n = P.length, N = 14; for (let k = 0; k < n; k++) { const a = P[k], b = P[(k + 1) % n], c = P[(k + 2) % n], m = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2], e = [(b[0] + c[0]) / 2, (b[1] + c[1]) / 2]; for (let i = 0; i < N; i++) { const t = i / N, q = 1 - t; S.push([q * q * m[0] + 2 * q * t * b[0] + t * t * e[0], q * q * m[1] + 2 * q * t * b[1] + t * t * e[1]]); } } const L = [0]; for (let i = 1; i <= S.length; i++) { const a = S[i - 1], b = S[i % S.length]; L.push(L[i - 1] + Math.hypot(b[0] - a[0], b[1] - a[1])); } const total = L[S.length]; return { total, at(s, out = [0, 0]) { s = ((s % total) + total) % total; let lo = 0, hi = S.length; while (hi - lo > 1) { const m = (lo + hi) >> 1; if (L[m] <= s) lo = m; else hi = m; } const a = S[lo], b = S[(lo + 1) % S.length], f = (s - L[lo]) / (L[lo + 1] - L[lo] || 1); out[0] = a[0] + (b[0] - a[0]) * f; out[1] = a[1] + (b[1] - a[1]) * f; return out; } }; }
   }
 
   /* ---------- meshes from outlines ---------- */
@@ -78,7 +78,10 @@ import { K } from './kit.js';
     const soft = blur(dark, n, max(1, round(.22 * k)));
     for (let i = 0; i < n * n; i++) { pixels.fill(255, i * 4, i * 4 + 3); pixels[((n - 1 - floor(i / n)) * n + i % n) * 4 + 3] = soft[i] * 255; }
     const map = new T.DataTexture(pixels, n, n); map.magFilter = map.minFilter = T.LinearFilter; map.needsUpdate = true;
-    const m = new T.Mesh(new T.PlaneGeometry(W, W), new T.MeshBasicMaterial({ map, color, transparent: true, opacity, depthWrite: false }));
+    /* Only the part with a shadow on it. The empty rest would still cost time in every picture. */
+    const over = grow + .95, wide = min(W, b.x1 - b.x0 + over * 2), deep = min(W, b.z1 - b.z0 + over * 2), flat = new T.PlaneGeometry(wide, deep), uv = flat.attributes.uv;
+    for (let i = 0; i < uv.count; i++) uv.setXY(i, .5 + (uv.getX(i) - .5) * wide / W, .5 + (uv.getY(i) - .5) * deep / W);
+    const m = new T.Mesh(flat, new T.MeshBasicMaterial({ map, color, transparent: true, opacity, depthWrite: false }));
     m.rotation.x = -PI / 2; m.position.set(plan.mid[0] - .14, low + .004, plan.mid[1] - .16); m.renderOrder = -5;
     return m;
   }

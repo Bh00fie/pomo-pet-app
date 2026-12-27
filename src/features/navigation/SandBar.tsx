@@ -27,9 +27,12 @@ const SLIDE = { damping: 18, stiffness: 200, mass: 0.8 };
 /** Room under the words. Never so little that they would stand on the coloured stripes. */
 const under = (inset: number) => Math.max(24, inset - 4);
 
+/** The sand reaches just over the small pictures, so the jar does not stick out of it. */
+const SAND_LEVEL = 77;
+
 /** The bar's whole height, the part behind the home indicator included. */
 export function useBarHeight(): number {
-  return 68 + under(useSafeAreaInsets().bottom);
+  return SAND_LEVEL + under(useSafeAreaInsets().bottom);
 }
 
 export function SandBar({ tab, onChange }: { tab: TabName; onChange: (tab: TabName) => void }) {
@@ -103,7 +106,8 @@ const styles = StyleSheet.create({
   bar: { position: 'absolute', left: 0, right: 0, bottom: 0, zIndex: 3 },
   sand: { position: 'absolute', top: 0, left: 0, width: '100%', height: '100%', pointerEvents: 'none' },
   under: { position: 'absolute', top: 0, bottom: 0 },
-  hill: { position: 'absolute', left: 0, top: 2, width: '33.333%', height: 35 },
+  // Its top is where it was before the sand came up, so only the general level is higher.
+  hill: { position: 'absolute', left: 0, top: 11, width: '33.333%', height: 35 },
   full: { width: '100%', height: '100%' },
   tabs: { flex: 1, flexDirection: 'row' },
   tab: { flex: 1, alignItems: 'center', justifyContent: 'flex-end' },

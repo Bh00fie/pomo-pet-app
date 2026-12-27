@@ -26,8 +26,17 @@ function shell(top) {
 /* The whole egg as one object: the shell in two halves and the crack that runs along the zigzag between them. */
 let skin = null; const halves = [];
 class Way extends T.Curve { getPoint(t, v = new T.Vector3()) { const p = t * PI * 2 + PI * .28, a = edge(p % (PI * 2)), [r, y] = profile(a); return v.set(cos(p) * r * 1.004, y, sin(p) * r * 1.004); } }
+const paint = () => { if (!skin) { skin = dots(); skin.userData.shared = true; } return skin; };
+/* The egg that lies in the tank. It is small and never opens there, so it is one simple shell. */
+export function smallEgg() {
+  const N = 44, M = 26, pos = [], nor = [], uv = [], idx = [];
+  for (let i = 0; i <= N; i++) { const p = i / N * PI * 2; for (let j = 0; j <= M; j++) { const a = j / M * PI, [r, y] = profile(a), [r0, y0] = profile(a - .01), [r1, y1] = profile(a + .01), L = Math.hypot(r1 - r0, y1 - y0); pos.push(cos(p) * r, y, sin(p) * r); nor.push(cos(p) * (y0 - y1) / L, (r1 - r0) / L, sin(p) * (y0 - y1) / L); uv.push(i / N, 1 - j / M); } }
+  for (let i = 0; i < N; i++) for (let j = 0; j < M; j++) { const q = i * (M + 1) + j; idx.push(q, q + M + 1, q + 1, q + 1, q + M + 1, q + M + 2); }
+  const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new T.Float32BufferAttribute(nor, 3)); g.setAttribute('uv', new T.Float32BufferAttribute(uv, 2)); g.setIndex(idx);
+  const m = new T.Mesh(g, new T.MeshStandardMaterial({ map: paint(), roughness: .42 })); m.castShadow = m.receiveShadow = true; return m;
+}
 export function eggShape() {
-  if (!skin) { skin = dots(); skin.userData.shared = true; } if (!halves.length) { halves.push(shell(true), shell(false)); halves.forEach((G) => { G.userData.shared = true; }); }
+  paint(); if (!halves.length) { halves.push(shell(true), shell(false)); halves.forEach((G) => { G.userData.shared = true; }); }
   const out = new T.MeshStandardMaterial({ map: skin, roughness: .42, emissive: '#ff8a3a', emissiveIntensity: 0 }), inn = new T.MeshStandardMaterial({ color: '#FFE9D6', roughness: .9, side: T.BackSide }), g = new T.Group(), cap = new T.Group(), low = [];
   [[halves[0], cap], [halves[1], g]].forEach(([G, to]) => { const a = new T.Mesh(G, out), b = new T.Mesh(G, inn); a.castShadow = a.receiveShadow = true; to.add(a, b); if (to === g) low.push(a, b); }); g.add(cap);
   const crack = new T.Mesh(new T.TubeGeometry(new Way(), 420, .009, 5, false), new T.MeshBasicMaterial({ color: '#7d5a58' })), all = crack.geometry.index.count; crack.geometry.setDrawRange(0, 0); g.add(crack);
@@ -54,8 +63,8 @@ export function startEgg(R, say) {
   function crackOpen() { if (open >= 0) return; open = t; heat = 1; say({ type: 'hatched' }); }
   /* A single tap warms it a little too, so nobody has to be able to hold. */
   function hold(on) { if (on && !held && open < 0) heat = min(1, heat + NUDGE); held = on; }
-  /* move is 1, or less for people who asked for less motion. top: where the words end, from 0 to 1. */
-  function draw(dt, w, h, move, top) {
+  /* move is 1, or less for people who asked for less motion. room: the free part of the window, from 0 to 1. The words end at its top. */
+  function draw(dt, w, h, move, { top, left = 0, right = 1 }) {
     if (!pal) return; t += dt; night = lerp(night, wantNight, dt ? 1 - exp(-dt * 3) : 1);
     soft.intensity = lerp(1.9, 1.35, night); soft.color.set('#ffffff').lerp(BLUE, night); soft.groundColor.set('#f0c9b4').lerp(PLUM, night); sun.intensity = lerp(2.3, 1.5, night);
     if (open < 0) { heat = heat >= 1 ? 1 : clamp(heat + dt * (held ? WARM : -COOL)); const s = Math.floor(heat * 5); if (s > step) say({ type: 'warm', step: s }); step = s; if (heat >= 1) crackOpen(); }
@@ -66,8 +75,8 @@ export function startEgg(R, say) {
     const long = pal.long / pal.fit, s = 1.3 / long; pal.g.visible = z > .12; egg.visible = z < 1.15; pal.step(t * 5.4, t); pal.g.scale.setScalar(max(.001, s * ease((z - .1) / .7) * (1 + .12 * exp(-max(0, z - .8) * 5) * sin((z - .8) * 14) * move))); const ang = -.55 + (1 - rise) * -4.4 * (move < 1 ? 0 : 1) + sin(t * .5) * .35 * out2 * move; pal.g.rotation.y = ang; pal.g.position.set(-pal.mid * s * cos(ang) * rise, lerp(-.3, .12 + (pal.low - pal.high) * s / 2, rise) + .05 * sin(t * 1.6) * move, pal.mid * s * sin(ang) * rise);
     glow.material.opacity = z < 0 ? warm * .8 : clamp(z / .12) * lerp(1, .25 + night * .25, ease(z / 1.6)); glow.scale.setScalar(z < 0 ? 1.4 + warm * 1.9 + beat * .1 * warm : lerp(1.2, 4, ease(z / .5)));
     for (let i = 0; i < 46; i++) { const a = i * 2.4, v = .8 + (i * .618 % 1) * 1.1, up = 1.7 + (i * .7549 % 1) * 1.6, r = z < .05 || z > 2.2 || move < 1 ? 0 : (1 - ease((z - 1.2) / 1)) * (.7 + (i % 3) * .4); M.makeScale(r, r, r).setPosition(cos(a) * v * z * .8, .2 + up * z - 2 * z * z, sin(a) * v * z * .5 + .3); bits.setMatrixAt(i, M); } bits.instanceMatrix.needsUpdate = true;
-    cam.aspect = w / h; const d = max(9.8, 13.1 * .42 / cam.aspect + .6); cam.position.set(0, 1.5, d); cam.lookAt(0, -.38, 0); cam.clearViewOffset(); cam.updateMatrixWorld();
-    const tip = (1 - V.set(0, .84, 0).project(cam).y) / 2, down = max(0, top - tip); if (down) cam.setViewOffset(w, h, 0, -down * h, w, h);   // on a short screen the egg would cover the words
+    cam.aspect = w / h; const d = max(9.8, 13.1 * .42 / (cam.aspect * (right - left)) + .6), side = (left + right) / 2 - .5; cam.position.set(0, 1.5, d); cam.lookAt(0, -.38, 0); cam.clearViewOffset(); cam.updateMatrixWorld();
+    const tip = (1 - V.set(0, .84, 0).project(cam).y) / 2, down = max(0, top - tip); if (down || side) cam.setViewOffset(w, h, -side * w, -down * h, w, h);   // on a short screen the egg would cover the words
     R.render(S, cam);
   }
   return { lay, hold, crackOpen, draw, night(v) { wantNight = +v; }, get heat() { return heat; }, get open() { return open >= 0; } };

@@ -87,10 +87,11 @@ import { K } from './kit.js';
     const R = PALS[id], { k, layers, parts, ...size } = shapeOf(id, stage, sick, q), g = new T.Group(), body = new T.Group();
     const u = { uPh: { value: 0 }, uSw: { value: 0 }, uLen: { value: (R.len || 1) * k }, uUp: { value: R.up }, uR: { value: R.rate }, uTurn: { value: 0 } };
     g.add(body);
-    layers.forEach(({ geo, clear }) => {
-      const m = new T.Mesh(geo, moving(new T.MeshStandardMaterial({ vertexColors: true, roughness: clear ? .15 : .32, side: T.DoubleSide, transparent: clear, depthWrite: !clear }), u));
+    /* A see-through part is drawn twice, first its inside and then its outside. three.js can do that by itself, but then it prepares both looks again for every picture. */
+    layers.forEach(({ geo, clear }) => (clear ? [T.BackSide, T.FrontSide] : [T.DoubleSide]).forEach((side) => {
+      const m = new T.Mesh(geo, moving(new T.MeshStandardMaterial({ vertexColors: true, roughness: clear ? .15 : .32, side, transparent: clear, depthWrite: !clear }), u));
       m.castShadow = !clear; m.renderOrder = clear ? 3 : 0; m.userData.clear = clear; body.add(m);
-    });
+    }));
     const move = parts.map((f) => f(body, k)).filter(Boolean);
     return {
       ...size, g, size: k, layer: R.layer,

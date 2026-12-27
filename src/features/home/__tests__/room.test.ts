@@ -2,15 +2,15 @@ import { layoutFor } from '@/theme';
 import { roomFor } from '../room';
 
 const PHONES = {
-  'iPhone SE': { width: 375, height: 667, top: 20, bar: 92 },
-  'iPhone 16': { width: 393, height: 852, top: 59, bar: 98 },
-  'iPhone 16 Pro Max': { width: 440, height: 956, top: 62, bar: 98 },
-  'iPad': { width: 820, height: 1180, top: 24, bar: 92 },
+  'iPhone SE': { width: 375, height: 667, top: 20, bar: 101 },
+  'iPhone 16': { width: 393, height: 852, top: 59, bar: 107 },
+  'iPhone 16 Pro Max': { width: 440, height: 956, top: 62, bar: 107 },
+  'iPad': { width: 820, height: 1180, top: 24, bar: 101 },
 };
 const COMPUTERS = {
-  'small window': { width: 584, height: 546, top: 0, bar: 92 },
-  'laptop': { width: 1440, height: 900, top: 0, bar: 92 },
-  'big screen': { width: 1920, height: 960, top: 0, bar: 92 },
+  'small window': { width: 584, height: 546, top: 0, bar: 101 },
+  'laptop': { width: 1440, height: 900, top: 0, bar: 101 },
+  'big screen': { width: 1920, height: 960, top: 0, bar: 101 },
 };
 
 describe.each(Object.entries(PHONES))('the room for the tank on an %s', (_name, phone) => {
@@ -53,7 +53,7 @@ describe.each(Object.entries(COMPUTERS))('the room for the tank in a %s', (_name
   });
 
   it('ends at the bar, and an egg may use the space where the bar was', () => {
-    expect(roomFor('timer', layout, screen).bottom * screen.height).toBeCloseTo(screen.height - 92);
+    expect(roomFor('timer', layout, screen).bottom * screen.height).toBeCloseTo(screen.height - 101);
     expect(roomFor('egg', layout, screen).bottom).toBeGreaterThan(0.95);
   });
 });
