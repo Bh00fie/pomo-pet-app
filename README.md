@@ -110,7 +110,7 @@ The rules of the game are plain TypeScript functions with no React, React Native
 | | |
 | --- | --- |
 | Built | Timer, 3D tank, eggs, fifteen animals, merging, sick animals, points, selling, a shop, a tank that grows, day and night, the Past calendar, a layout for computers, optional accounts, settings and first-launch guide |
-| Tested | 882 automated tests in 48 files and a type check, run by GitHub on every change. The screens were also clicked through in a browser |
+| Tested | 883 automated tests in 49 files and a type check, run by GitHub on every change. The screens were also clicked through in a browser |
 | Not done | The [check on a real iPhone](docs/PLAN.md#consolidated-on-device-checklist--everything-to-test-on-your-phone-all-six-milestones), starting with heat and battery over a full session |
 | After that | Decide whether to join the Apple Developer Program, then add real payments and release |
 

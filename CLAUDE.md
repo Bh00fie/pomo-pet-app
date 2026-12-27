@@ -117,6 +117,8 @@ this design. The `explore/3d-aquarium` branch stays as history. The last commit 
 The user asked for them on 2026-12-27, first for the phone. They are optional: Apple wants an app like this to work without a
 login, and somebody without an account must never contact Google.
 
+- **Never ask for an account before somebody has used the app** (the user, 2026-12-27: it has to be as easy as possible to see what
+  the app does). On the phone the welcome screen does not mention accounts. They are in Settings only.
 - `src/features/account`: `join.ts` (how two tanks become one, pure), `sync.ts` (one exchange, and how it survives a lost
   answer, pure), `engine.ts` (when, and the state for the screen), `firebase.ts` (the only file that talks to Firebase),
   `AccountPanel.tsx`.

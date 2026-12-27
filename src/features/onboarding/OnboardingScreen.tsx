@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { ScrollView, View } from 'react-native';
+import { Platform, ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { APP } from '@/config';
@@ -51,7 +51,12 @@ const STEPS: readonly Step[] = [
   },
 ];
 
-/** Shown once, on the first launch (see `app/_layout.tsx`). The four things you cannot guess. */
+/**
+ * Shown once, on the first launch (see `app/_layout.tsx`). The four things you cannot guess.
+ *
+ * On the phone it says nothing about accounts. The user wants people to try the app first, as easily as
+ * possible (2026-12-27). Logging in is in Settings.
+ */
 export function OnboardingScreen() {
   const styles = useStyles();
   const insets = useSafeAreaInsets();
@@ -85,7 +90,7 @@ export function OnboardingScreen() {
   const button = (
     <View style={styles.buttons}>
       <Button label="Fill my tank" onPress={completeOnboarding} />
-      <Button small variant="quiet" label="I already have a tank" onPress={() => setLogsIn(true)} />
+      {Platform.OS === 'web' && <Button small variant="quiet" label="I already have a tank" onPress={() => setLogsIn(true)} />}
       {logsIn && (
         <BottomSheet onClose={() => setLogsIn(false)} style={styles.sheet}>
           <AccountPanel onClose={() => setLogsIn(false)} onLoggedIn={() => setLogsIn(false)} />
