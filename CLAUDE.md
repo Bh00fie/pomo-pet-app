@@ -6,8 +6,8 @@ The free-phase MVP is code-complete. On 2026-12-26 the user picked a design from
 versions, and it was built: three tabs, an egg you warm to hatch, past data, points and a shop. The
 app moved from Expo 54 to 58 on the same day.
 
-**None of this has run on an iPhone.** It was only tried in a browser. The most important next step
-is the on-device checklist in `docs/PLAN.md`. Check heat and battery over a full 25-minute session
+**The user has it on his phone since 2026-12-27** and sends what he notices. The on-device checklist
+has not been done yet. The most important next step is that checklist in `docs/PLAN.md`. Check heat and battery over a full 25-minute session
 first. Then warming the egg with a finger, turning the tank, and that the timer and the penalty
 still behave.
 
@@ -38,7 +38,7 @@ of memory. `HomeScreen` holds no timing rules and no game rules.
 **One app, two layouts (`theme/layout.ts`).** The phone and the web version are the same code in this
 one repo. `useLayout()` says which shape to use, from the size of the window and nothing else. On a
 phone everything is stacked. From 560 wide, and about as wide as high, what you do stands in a column
-on the left and the tank gets the rest, about 60%. There the tank stays in the same place on every
+on the left and the tank gets the rest, about 60%. The tabs stay in the middle of the bar. There the tank stays in the same place on every
 tab, and it keeps swimming next to Past. Never ask for the platform to choose a layout, an iPad on its
 side gets the wide one too. On a phone the panel of My aquarium takes 40% and the tank 60%
 (`aquarium/panelTop.ts`), which the user asked for on 2026-12-26.
@@ -47,8 +47,7 @@ side gets the wide one too. On a phone the panel of My aquarium takes 40% and th
 it as plain JavaScript with a manifest. Expo Go opens that from any https host with `exps://`, and
 without an Expo account, as long as the host sends `expo-protocol-version: 0` with `manifest.json`.
 Since 2026-12-26 it is on the preview of pull request 14 in the `mainportfolio` repo
-(`public/pomo-go/`). Pack it again and push there after a change. The user has not confirmed yet that
-it opens. The browser copy is at abhinandanthour.com/pomo, behind the `/welcome` password.
+(`public/pomo-go/`). Pack it again and push there after a change. The browser copy is at abhinandanthour.com/pomo, behind the `/welcome` password.
 
 CI (`.github/workflows/ci.yml`) runs `npm ci`, type-check and tests on pull requests and on pushes
 to `main`. `expo-doctor` depends on Expo's servers, so run it by hand.
@@ -119,6 +118,10 @@ this design. The `explore/3d-aquarium` branch stays as history. The last commit 
 - `timer/machine.ts` is a pure transition function. No React, RN or Expo imports.
 - Time is absolute. A running session is an `endsAt` timestamp. **Never add a decrementing
   counter.** JS intervals die in the background.
+- **The ruler (`LengthPicker`) must not fight the finger.** iOS jumps to every new `contentOffset`, so
+  that prop never changes, and a late `minutes` never moves the ruler back. While it moves, only
+  `TimerScreen` knows the value (`onSlide`). It is saved when it rests, or when you press Start.
+  Before 2026-12-27 a very fast flick stuck on one time for seconds.
 - `useTimerStore` is transient (not saved). It adds side effects such as the notification.
 - `useStayAwake` keeps the screen on during a focus session. Without it the phone locks after 30
   seconds and the leave-early rule would punish someone who never left. Expo Go hides this while

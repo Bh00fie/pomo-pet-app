@@ -21,6 +21,8 @@ const HILL = { day: require('../../../assets/bar/hill-day.png'), night: require(
 /** The sand is light by day and by night, so the words on it stay dark. */
 const INK = '#2B182B';
 const ICON = 34;
+/** How wide the three tabs are together on a wide screen. */
+const GROUP = 540;
 /** A little less overshoot than `snappy`: a wide hill that wobbles looks loose. */
 const SLIDE = { damping: 18, stiffness: 200, mass: 0.8 };
 
@@ -28,7 +30,7 @@ const SLIDE = { damping: 18, stiffness: 200, mass: 0.8 };
 const under = (inset: number) => Math.max(24, inset - 4);
 
 /** The sand reaches just over the small pictures, so the jar does not stick out of it. */
-const SAND_LEVEL = 77;
+const SAND_LEVEL = 78;
 
 /** The bar's whole height, the part behind the home indicator included. */
 export function useBarHeight(): number {
@@ -41,7 +43,9 @@ export function SandBar({ tab, onChange }: { tab: TabName; onChange: (tab: TabNa
   const bottom = under(useSafeAreaInsets().bottom);
   const still = useReduceMotion() !== 1;
   const haptics = useAppStore((s) => s.settings.hapticsEnabled);
-  const { left, column } = useLayout();
+  const { width: window, wide } = useLayout();
+  /** The whole bar on a phone. In the middle on a wide screen, where the user wants it. */
+  const group = wide ? Math.min(window, GROUP) : window;
   const [width, setWidth] = useState(0);
 
   const index = TABS.findIndex((t) => t.name === tab);
@@ -60,8 +64,7 @@ export function SandBar({ tab, onChange }: { tab: TabName; onChange: (tab: TabNa
   return (
     <View style={[styles.bar, { height }]} pointerEvents="box-none">
       <Image source={SAND[look]} fadeDuration={0} resizeMode="stretch" style={styles.sand} />
-      {/* The whole bar on a phone, and under the column on a wide screen. */}
-      <View style={[styles.under, { left, width: column }]} pointerEvents="box-none" onLayout={(e) => setWidth(e.nativeEvent.layout.width)}>
+      <View style={[styles.under, { left: (window - group) / 2, width: group }]} pointerEvents="box-none" onLayout={(e) => setWidth(e.nativeEvent.layout.width)}>
         <Animated.View style={[styles.hill, slide]} pointerEvents="none">
           <Image source={HILL[look]} fadeDuration={0} resizeMode="stretch" style={styles.full} />
         </Animated.View>
@@ -106,8 +109,8 @@ const styles = StyleSheet.create({
   bar: { position: 'absolute', left: 0, right: 0, bottom: 0, zIndex: 3 },
   sand: { position: 'absolute', top: 0, left: 0, width: '100%', height: '100%', pointerEvents: 'none' },
   under: { position: 'absolute', top: 0, bottom: 0 },
-  // Its top is where it was before the sand came up, so only the general level is higher.
-  hill: { position: 'absolute', left: 0, top: 11, width: '33.333%', height: 35 },
+  // One pixel over the egg and the jar when they are chosen.
+  hill: { position: 'absolute', left: 0, top: 8, width: '33.333%', height: 35 },
   full: { width: '100%', height: '100%' },
   tabs: { flex: 1, flexDirection: 'row' },
   tab: { flex: 1, alignItems: 'center', justifyContent: 'flex-end' },

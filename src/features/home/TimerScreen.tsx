@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -5,7 +6,9 @@ import { daysInRow } from '@/features/past/past';
 import { Clock } from '@/features/tank/Clock';
 import { hatchPreview, unwellMessage } from '@/features/tank/words';
 import { useTimerStore, type useTimer } from '@/features/timer';
+import { minutesToMs } from '@/features/timer/durations';
 import { LengthPicker } from '@/features/timer/LengthPicker';
+import { formatClock } from '@/features/timer/machine';
 import { selectFish, selectSettings, selectSpawnSpeciesId, selectStats, useAppStore } from '@/store';
 import { makeStyles, spacing, useLayout } from '@/theme';
 import { Button, Text } from '@/ui';
@@ -32,6 +35,20 @@ export function TimerScreen({ timer, ready, bottom }: TimerScreenProps) {
   const fish = useAppStore(selectFish);
   const inRow = daysInRow(useAppStore(selectStats).focusMsByDate, new Date());
   const leftEarly = useTimerStore((s) => s.leftEarly);
+
+  /** The length under the pointer while the ruler moves. It is saved when the ruler rests, because
+   *  saving and drawing the whole app again for every mark would hold up a quick slide. */
+  const [sliding, setSliding] = useState<number | null>(null);
+  const minutes = sliding ?? settings.workMinutes;
+  const choose = (workMinutes: number) => {
+    setSettings({ workMinutes });
+    setSliding(null);
+  };
+  const startFocus = () => {
+    // Pressed while the ruler still moves: what you see is what you get.
+    if (sliding !== null) choose(sliding);
+    timer.start('focus');
+  };
 
   const focus = timer.mode === 'focus';
   /** Always back to a focus clock, also from a break. A break is started, never set up. */
@@ -72,14 +89,15 @@ export function TimerScreen({ timer, ready, bottom }: TimerScreenProps) {
     }
     return (
       <View style={styles.time} pointerEvents="box-none">
-        <Clock time={timer.clock} />
+        <Clock time={timer.isIdle && focus ? formatClock(minutesToMs(minutes)) : timer.clock} />
         {/* As high as the ruler, so on a wide screen the clock stays where it is when you press Start. */}
         <View style={[styles.under, wide && { minHeight: UNDER_CLOCK }]} pointerEvents="box-none">
           {timer.isIdle ? (
             <LengthPicker
-              minutes={settings.workMinutes}
-              onChange={(workMinutes) => setSettings({ workMinutes })}
-              hint={hatchPreview(settings.workMinutes, spawnSpeciesId)}
+              minutes={minutes}
+              onSlide={setSliding}
+              onChange={choose}
+              hint={hatchPreview(minutes, spawnSpeciesId)}
             />
           ) : (
             <Text>{timer.isPaused ? 'Paused' : focus ? ' ' : 'Break'}</Text>
@@ -106,7 +124,7 @@ export function TimerScreen({ timer, ready, bottom }: TimerScreenProps) {
       return (
         <>
           <Button label="Break" variant="quiet" onPress={() => timer.start('break')} style={styles.side} />
-          <Button label="Start" disabled={!ready} onPress={() => timer.start('focus')} style={styles.main} />
+          <Button label="Start" disabled={!ready} onPress={startFocus} style={styles.main} />
         </>
       );
     }

@@ -18,11 +18,32 @@ const LONG = { day: '#C2542F', night: '#FFB45C' };
 const SNAP = Platform.OS === 'web' ? ({ scrollSnapType: 'x mandatory' } as object as ViewStyle) : undefined;
 const SNAP_MARK = Platform.OS === 'web' ? ({ scrollSnapAlign: 'center' } as object as ViewStyle) : undefined;
 
+/** No movement for this long means the slide is over. A browser has no other way to say so. */
+const SETTLED_MS = 140;
+/** A very fast slide passes all eighteen marks in a moment. The phone cannot tick that quickly. */
+const TICK_GAP_MS = 40;
+
 const offsetOf = (minutes: number) => ((minutes - TIMER.minMinutes) / TIMER.stepMinutes) * STEP;
 const minutesAt = (x: number) => MARKS[Math.min(MARKS.length - 1, Math.max(0, Math.round(x / STEP)))]!;
 
-/** Minus, a ruler to slide, plus, and under them what the session will give. */
-export function LengthPicker({ minutes, onChange, hint }: { minutes: number; onChange: (minutes: number) => void; hint: string }) {
+interface LengthPickerProps {
+  minutes: number;
+  /** What the ruler passes while it still moves. Show it, and save nothing yet. */
+  onSlide: (minutes: number) => void;
+  /** The choice, once the ruler rests or a button is pressed. */
+  onChange: (minutes: number) => void;
+  hint: string;
+}
+
+/**
+ * Minus, a ruler to slide, plus, and under them what the session will give.
+ *
+ * While you slide, the ruler is the boss and `minutes` only follows it, a moment later. Two things
+ * must never happen then, or a quick flick fights itself and sticks (the user found this on his
+ * phone): `contentOffset` must not change, because iOS jumps to every new value, and a late `minutes`
+ * must not move the ruler back.
+ */
+export function LengthPicker({ minutes, onSlide, onChange, hint }: LengthPickerProps) {
   const styles = useStyles();
   const { look } = useTheme();
   const { wide } = useLayout();
@@ -34,8 +55,14 @@ export function LengthPicker({ minutes, onChange, hint }: { minutes: number; onC
   /** The value the ruler stands on, or is on its way to. */
   const shown = useRef(minutes);
   const placed = useRef(false);
+  /** Only where it starts. Afterwards it moves with `scrollTo`. */
+  const [start] = useState(() => ({ x: offsetOf(minutes), y: 0 }));
   /** A finger or its momentum is moving the ruler. */
   const held = useRef(false);
+  /** The last value we passed on. Until `minutes` says the same, what it says is old news. */
+  const told = useRef<number | null>(null);
+  const settling = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const ticked = useRef(0);
   /** Where we are sliding it ourselves. The values it passes on the way are not choices. */
   const heading = useRef<number | null>(null);
   const arrival = useRef<ReturnType<typeof setTimeout>>(undefined);
@@ -50,16 +77,35 @@ export function LengthPicker({ minutes, onChange, hint }: { minutes: number; onC
     ruler.current?.scrollTo({ x: offsetOf(value), animated });
   }, []);
 
+  // After every render, because `minutes` can go up and back without ever looking different here.
   useEffect(() => {
+    if (told.current !== null) {
+      if (minutes === told.current) told.current = null;
+      return;
+    }
     if (minutes !== shown.current && !held.current) slideTo(minutes, placed.current && !still);
-  }, [minutes, still, slideTo]);
+  });
+
+  const choose = useRef(onChange);
+  useEffect(() => {
+    choose.current = onChange;
+  });
+  /** The ruler rests, so what it shows is the choice. Does nothing when that was already said. */
+  const settle = useCallback(() => {
+    if (settling.current === null) return;
+    clearTimeout(settling.current);
+    settling.current = null;
+    choose.current(shown.current);
+  }, []);
 
   useEffect(
     () => () => {
       clearTimeout(arrival.current);
       clearTimeout(letGo.current);
+      // Flicked, and straight to another tab: that was still a choice.
+      settle();
     },
-    [],
+    [settle],
   );
 
   const onScroll = (e: NativeSyntheticEvent<NativeScrollEvent>) => {
@@ -70,13 +116,18 @@ export function LengthPicker({ minutes, onChange, hint }: { minutes: number; onC
       return;
     }
     const next = minutesAt(x);
-    if (next === shown.current) return;
-    const step = next > shown.current ? TIMER.stepMinutes : -TIMER.stepMinutes;
-    while (shown.current !== next) {
-      shown.current += step;
-      onChange(shown.current);
+    const changed = next !== shown.current;
+    if (changed || settling.current !== null) {
+      if (settling.current !== null) clearTimeout(settling.current);
+      settling.current = setTimeout(settle, SETTLED_MS);
     }
-    if (haptics) Haptics.selectionAsync().catch(() => {});
+    if (!changed) return;
+    shown.current = told.current = next;
+    onSlide(next);
+    const now = Date.now();
+    if (!haptics || now - ticked.current < TICK_GAP_MS) return;
+    ticked.current = now;
+    Haptics.selectionAsync().catch(() => {});
   };
 
   const touch = () => {
@@ -94,10 +145,16 @@ export function LengthPicker({ minutes, onChange, hint }: { minutes: number; onC
   const rest = () => {
     held.current = false;
     heading.current = null;
+    settle();
   };
 
   const step = (direction: 1 | -1) => {
-    if (!isAtSessionBound(minutes, direction)) onChange(stepSessionMinutes(minutes, direction));
+    if (isAtSessionBound(minutes, direction)) return;
+    // A button wins from a slide that is still on its way.
+    if (settling.current !== null) clearTimeout(settling.current);
+    settling.current = told.current = null;
+    held.current = false;
+    onChange(stepSessionMinutes(minutes, direction));
   };
   const onAccessibilityAction = (e: AccessibilityActionEvent) => step(e.nativeEvent.actionName === 'increment' ? 1 : -1);
 
@@ -126,11 +183,11 @@ export function LengthPicker({ minutes, onChange, hint }: { minutes: number; onC
               snapToInterval={STEP}
               decelerationRate="fast"
               scrollEventThrottle={16}
-              contentOffset={{ x: offsetOf(minutes), y: 0 }}
+              contentOffset={start}
               contentContainerStyle={{ paddingHorizontal: (width - STEP) / 2 }}
               // Only now is there something to scroll: stand at the value, without a show.
               onContentSizeChange={() => {
-                if (held.current) return;
+                if (held.current || settling.current !== null) return;
                 slideTo(minutes, false);
                 placed.current = true;
               }}

@@ -76,6 +76,19 @@ beforeEach(() => {
 afterEach(() => jest.useRealTimers());
 
 describe('a session', () => {
+  it('starts with the length under the pointer, also while the ruler still moves', async () => {
+    await render(<App />);
+    await fireEvent(screen.getByTestId('length-ruler'), 'layout', { nativeEvent: { layout: { width: 240 } } });
+    const ruler = screen.getByTestId('length-scroll');
+    await fireEvent(ruler, 'contentSizeChange', 768, 56);
+    await fireEvent.scroll(ruler, { nativeEvent: { contentOffset: { x: (40 / 5 - 1) * 32, y: 0 } } });
+    expect(screen.getByLabelText('40:00 left')).toBeTruthy();
+    expect(store().settings.workMinutes).toBe(25); // not saved for every mark it passes
+    await press('Start');
+    expect(store().settings.workMinutes).toBe(40);
+    expect(useTimerStore.getState().timer).toMatchObject({ status: 'running', durationMs: 40 * MINUTE });
+  });
+
   it('starts, counts down, and gives an egg with the animal it promised', async () => {
     await render(<App />);
     expect(screen.getByLabelText('25:00 left')).toBeTruthy();
