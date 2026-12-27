@@ -78,6 +78,8 @@ The tank is a small web page (three.js r160, about 570 KB, bundled, no internet)
   see-through part is two meshes, back and front: three.js `transparent` with `DoubleSide` prepares the
   material again in every picture. `sharp.js` lowers the sharpness, only when turning is too slow.
   A full tank is 59 draw calls (it was 219). Never measured on a real phone.
+- When it first appears it drifts a good quarter turn in ten seconds. It was a full circle in seven, and
+  the user asked for calm on 2026-12-27.
 - It starts at zoom 1.15, because the user found the animals too small. Zoom goes from .8 to 2.4, and
   while you change the shape the whole tank shows.
 - `want.room.left` and `right` put the tank beside the column on a wide screen.
@@ -136,6 +138,9 @@ this design. The `explore/3d-aquarium` branch stays as history. The last commit 
   session before `resolveForeground` runs. Never add another way to complete a session while an
   excursion is open. When you change the priority of a decision, find every writer that can get
   there first.
+- **On a computer leaving is never punished** (`timer/leaving.ts`), because you work in other tabs
+  there. The user decided this on 2026-12-27. `noteBackgrounded` then opens no excursion, so `tick`
+  finishes the session, also in a hidden tab. A phone's browser and an iPad keep the rule.
 - Breaks are exempt. "Give up" is exempt from the penalty, but in a focus session it counts in
   `stats.abandonedSessions`.
 - The penalty keys off `lastPenaltyToken`, not `status === 'abandoned'`, which give-up also sets.
@@ -249,9 +254,8 @@ The user agreed these rules on 2026-12-26. They are pure functions in `src/featu
 
 ## Open questions for the user
 
-- **In a browser, another tab for 8 seconds counts as leaving**, because React Native says "background"
-  when the tab is hidden. On a computer you work in other tabs, so the rule makes no sense there. Asked
-  on 2026-12-27: turn it off on a computer?
+- On a computer nothing tells you that a session is over while you are in another tab. Offered on
+  2026-12-27: the time left in the tab's title, and a browser notification.
 - **Locking the phone by hand** during a focus session puts the app in the background. After 8s that
   is a penalty, the same as switching apps. Is that wanted?
 - "Give up" costs no sick animal, but walking away does. So the honest user is treated better.

@@ -4,6 +4,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { APP } from '@/config';
 import type { SpeciesId, Stage } from '@/features/pet/model';
 import { AnimalPicture } from '@/features/tank/AnimalPicture';
+import { onComputer } from '@/features/timer/leaving';
 import { useAppStore } from '@/store';
 import { makeStyles, radius, spacing, useLayout } from '@/theme';
 import { Button, Text } from '@/ui';
@@ -13,6 +14,12 @@ interface Step {
   body: string;
   animals: { speciesId: SpeciesId; stage: Stage; size: number }[];
 }
+
+/** On a computer you work in other tabs, so leaving is not punished there. */
+const ON_A_COMPUTER = {
+  title: 'Keep the tab open',
+  body: 'The clock keeps going while you work in other tabs and programs. Closing this tab ends the session.',
+};
 
 const STEPS: readonly Step[] = [
   {
@@ -56,7 +63,9 @@ export function OnboardingScreen() {
       <Text style={styles.intro}>A focus timer with a tank full of animals that you earn.</Text>
     </>
   );
-  const steps = STEPS.map((step) => (
+  const last = STEPS[STEPS.length - 1]!;
+  const shown = onComputer() ? [...STEPS.slice(0, -1), { ...last, ...ON_A_COMPUTER }] : STEPS;
+  const steps = shown.map((step) => (
     <View key={step.title} style={styles.step}>
       <View style={styles.picture}>
         {step.animals.map((a, i) => (

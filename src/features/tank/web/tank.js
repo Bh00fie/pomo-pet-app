@@ -13,6 +13,7 @@ const { sin, cos, PI, min, max, abs, round, hypot, exp, atan2, sqrt } = Math;
 
 const LAYERS = ['#74508C', '#E9573F', '#F2AE2E', '#2E9C92', '#FFF0D2'], THICK = [.12, .18, .1, .2, .14];
 const SAND = .82, WATER = 2.02, BEND = .44;
+const TOUR = 10, FROM = PI * .55;   // when it first appears it drifts to its place: a good quarter turn in ten seconds, slow enough to be calm
 const SPEED = .36;   // one speed for every swimmer, so nobody swims through a slower one
 const M = new T.Matrix4(), V = new T.Vector3(), O = [0, 0], P = [0, 0], N = [0, 0];
 
@@ -286,7 +287,7 @@ export class Tank {
   camera(w, h) {
     const o = this.eye, room = w * (o.span || 1), zoom = lerp(o.zoom, min(o.zoom, 1), this.edit),   // while you change the shape, all of it has to be in view
       c = this.cam || (this.cam = new T.PerspectiveCamera(15, 1, 1, 160)), dt = this.dt || 0, q = 1 - exp(-dt * 5), b = this.plan.box, pad = .26 + this.edit * C * .72, X = b.x1 - b.x0 + pad * 2, Z = b.z1 - b.z0 + pad * 2, start = clamp(.62 - (Z - X) / max(X, Z) * .7, .3, 1.2);
-    if (o.tour !== undefined) { o.tour += dt / 7; o.turn = -2 * PI * (1 - ease(o.tour)); if (o.tour >= 1) { o.turn = 0; o.tour = undefined; } }
+    if (o.tour !== undefined) { o.tour += dt / TOUR; o.turn = -FROM * (1 - ease(o.tour)); if (o.tour >= 1) { o.turn = 0; o.tour = undefined; } }
     if (o.to !== undefined) { o.turn = lerp(o.turn, o.to, dt ? q : 1); if (abs(o.turn - o.to) < .002) o.to = undefined; }
     const az = start + o.turn, el = clamp(lerp(.66 + o.tilt, max(.82, .66 + o.tilt), this.edit), .16, 1.35), wide = (a) => X * abs(cos(a)) + Z * abs(sin(a)), W = lerp(wide(az), max(wide(start), max(X, Z)), .75), tall = (X * abs(sin(az)) + Z * abs(cos(az))) * sin(el) + 2.3 * cos(el);
     const want = { x: this.plan.mid[0], z: this.plan.mid[1], px: min(room * .918 / W, h * (o.fit || .5375) / tall, room * .236) }, v = o.v || (o.v = { ...want }); for (const k in want) v[k] = lerp(v[k], want[k], q);

@@ -59,7 +59,7 @@ export interface TankWant {
   fresh: string | null;
   /** The animal that three others are merging into now, if any. */
   merged: { id: string; from: string[] } | null;
-  /** Turn all the way round once when the tank first appears. */
+  /** Drift slowly into place when the tank first appears, which also shows that it can turn. */
   tour: boolean;
 }
 

@@ -12,6 +12,7 @@ import { create } from 'zustand';
 import { ACCOUNTABILITY, TIMER } from '@/config';
 import { useAppStore } from '@/store';
 import { minutesToMs } from './durations';
+import { leavingCounts } from './leaving';
 import {
   createTimerState,
   isActive,
@@ -195,6 +196,9 @@ export const useTimerStore = create<TimerStore>()((set, get) => {
       // clock the grace period is measured from). Focus only — stepping away during a break is
       // the whole point of a break, never a penalty.
       if (timer.status !== 'running' || timer.mode !== 'focus' || backgroundedAt !== null) return;
+      // On a computer no excursion is ever opened, so the session just carries on and `tick` can
+      // finish it, also in a tab nobody is looking at.
+      if (!leavingCounts()) return;
       set({ backgroundedAt: now });
     },
 
