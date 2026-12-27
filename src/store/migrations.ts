@@ -10,7 +10,7 @@ import type { PersistedState } from './types';
  * matching entry to `migrations`. Versioned from commit one on purpose (docs/PLAN.md M0) —
  * retrofitting migrations onto already-shipped user data is the expensive version of this problem.
  */
-export const SCHEMA_VERSION = 7;
+export const SCHEMA_VERSION = 8;
 
 /** The placeholder species id shipped in the v1 default `entitlements.unlockedSpeciesIds`. It
  *  never matched a real species — the species catalog did not exist until M2 — so any stored copy
@@ -163,6 +163,9 @@ export const migrations: Record<number, Migration> = {
       tank: { cells: Array.isArray(tank.cells) ? tank.cells : STARTER_CELLS.map((c) => [...c]), decor: {}, spare: {} },
     };
   },
+
+  /** v7 → v8 (accounts). `synced`: nobody had an account before. */
+  7: (state) => (typeof state === 'object' && state !== null ? { ...state, synced: null } : state),
 };
 
 /**

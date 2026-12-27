@@ -109,7 +109,10 @@ interface AppActions {
    * but the guard lives here too so it can never be bypassed by a stray call.
    */
   setActiveSpecies: (speciesId: SpeciesId) => void;
-  /** Wipes everything back to the defaults. Stop the timer first (`SettingsSheet`). */
+  /**
+   * Wipes everything back to the defaults. Stop the timer first (`SettingsSheet`). With an account it is a
+   * change like any other, so the account becomes empty too. That is why it keeps `synced`.
+   */
   resetAll: () => void;
 
   // --- Debug-only actions (added post-M6a review; updated for the reward rearchitecture) -------
@@ -178,6 +181,7 @@ const initialPersisted: PersistedState = {
     unlockedSpeciesIds: [STARTER_SPECIES_ID],
   },
   onboardingCompletedAt: null,
+  synced: null,
 };
 
 export const useAppStore = create<AppStore>()(
@@ -326,7 +330,7 @@ export const useAppStore = create<AppStore>()(
         set((s) => ({ settings: { ...s.settings, activeSpeciesId: speciesId } }));
       },
 
-      resetAll: () => set({ ...initialPersisted, lastMerge: null, lastSale: null }),
+      resetAll: () => set((s) => ({ ...initialPersisted, synced: s.synced, lastMerge: null, lastSale: null })),
 
       // --- Debug-only actions (added post-M6a review; updated for the reward rearchitecture) ---
       debugHatchFry: (now) =>
@@ -364,6 +368,7 @@ export const useAppStore = create<AppStore>()(
         entitlements: s.entitlements,
         tank: s.tank,
         onboardingCompletedAt: s.onboardingCompletedAt,
+        synced: s.synced,
       }),
       onRehydrateStorage: () => (_state, error) => {
         if (error && __DEV__) console.warn('[store] rehydrate failed', error);

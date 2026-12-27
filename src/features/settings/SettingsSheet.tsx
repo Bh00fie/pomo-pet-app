@@ -1,8 +1,11 @@
 import Constants from 'expo-constants';
+import { useState } from 'react';
 import { Alert, Linking, Platform, ScrollView, Switch, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { LINKS } from '@/config';
+import { AccountPanel } from '@/features/account/AccountPanel';
+import { useAccountStore } from '@/features/account/engine';
 import { BottomSheet } from '@/features/aquarium/BottomSheet';
 import { getSpecies } from '@/features/pet/model';
 import { isAtSessionBound, stepSessionMinutes } from '@/features/timer/durations';
@@ -13,6 +16,13 @@ import { selectSettings, selectSpawnSpeciesId, useAppStore } from '@/store';
 import { makeStyles, spacing, useTheme, type LookPreference } from '@/theme';
 import { Button, Card, Choice, IconButton, StepButton, Text } from '@/ui';
 import { showsTestButtons } from './testing';
+
+const ACCOUNT_STATE = {
+  saving: 'Saving…',
+  saved: 'Your tank is saved.',
+  offline: 'Not saved yet, there is no internet.',
+  'old-app': 'Refresh this page to save again.',
+} as const;
 
 const LOOKS: readonly { value: LookPreference; label: string }[] = [
   { value: 'auto', label: 'Automatic' },
@@ -37,6 +47,10 @@ export function SettingsSheet({ onClose }: { onClose: () => void }) {
   const settings = useAppStore(selectSettings);
   const setSettings = useAppStore((s) => s.setSettings);
   const resetAll = useAppStore((s) => s.resetAll);
+  const user = useAccountStore((s) => s.user);
+  const expired = useAccountStore((s) => s.expired);
+  const accountState = useAccountStore((s) => s.state);
+  const [showsAccount, setShowsAccount] = useState<'no' | 'new' | 'log in'>('no');
   const debugHatchFry = useAppStore((s) => s.debugHatchFry);
   const debugHatchJuvenile = useAppStore((s) => s.debugHatchJuvenile);
   const debugLayEgg = useAppStore((s) => s.debugLayEgg);
@@ -53,7 +67,8 @@ export function SettingsSheet({ onClose }: { onClose: () => void }) {
   };
   const askToReset = () => {
     const title = 'Start all over?';
-    const body = 'This deletes every animal, your points, your streak and all stats, and puts the settings back. You cannot undo it.';
+    const where = user ? ', here and on every device with your account' : '';
+    const body = `This deletes every animal, your points, your streak and all stats${where}, and puts the settings back. You cannot undo it.`;
     // React Native has no such question in a browser.
     if (Platform.OS === 'web') {
       if (window.confirm(`${title}\n\n${body}`)) startOver();
@@ -65,6 +80,13 @@ export function SettingsSheet({ onClose }: { onClose: () => void }) {
     ]);
   };
 
+  if (showsAccount !== 'no') {
+    return (
+      <BottomSheet onClose={onClose} style={styles.sheet}>
+        <AccountPanel startsNew={showsAccount === 'new'} onClose={() => setShowsAccount('no')} />
+      </BottomSheet>
+    );
+  }
   return (
     <BottomSheet onClose={onClose} style={styles.sheet}>
       <View style={styles.top}>
@@ -74,6 +96,21 @@ export function SettingsSheet({ onClose }: { onClose: () => void }) {
         <IconButton name="close" label="Close settings" onPress={onClose} />
       </View>
       <ScrollView contentContainerStyle={[styles.content, { paddingBottom: insets.bottom + spacing.xl }]}>
+        <Card style={[styles.card, styles.section]}>
+          <Text variant="heading" numberOfLines={1} adjustsFontSizeToFit>
+            {user ? (user.email ?? 'Your account') : expired ? 'You were logged out' : 'Save your tank'}
+          </Text>
+          <Text color="inkSoft">
+            {user
+              ? ACCOUNT_STATE[accountState]
+              : expired
+                ? 'What you do now stays on this device until you log in again.'
+                : 'With an account you can go on with it on another device.'}
+          </Text>
+          {!user && !expired && <Button small label="Make an account" onPress={() => setShowsAccount('new')} />}
+          <Button small variant={expired ? 'primary' : 'quiet'} label={user ? 'Your account' : 'Log in'} onPress={() => setShowsAccount('log in')} />
+        </Card>
+
         <Card style={[styles.card, styles.section]}>
           <Text variant="heading">Day or night</Text>
           <Text color="inkSoft">Automatic is day from 7 in the morning to 7 in the evening.</Text>
@@ -141,7 +178,11 @@ export function SettingsSheet({ onClose }: { onClose: () => void }) {
 
         <Card style={[styles.card, styles.section]}>
           <Text variant="heading">Your data</Text>
-          <Text color="inkSoft">Everything stays on this device. There is no account, and nothing is sent anywhere.</Text>
+          <Text color="inkSoft">
+            {user
+              ? 'Your tank is on this device and in your account. Google keeps the login.'
+              : 'Without an account everything stays on this device, and nothing is sent anywhere.'}
+          </Text>
           <Button small variant="quiet" label="Privacy policy" onPress={() => Linking.openURL(LINKS.privacy)} />
           <Button small variant="quiet" label="Help" onPress={() => Linking.openURL(LINKS.help)} />
           <Button small variant="danger" label="Start all over" onPress={askToReset} />

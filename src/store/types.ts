@@ -78,4 +78,6 @@ export interface PersistedState {
   entitlements: Entitlements;
   tank: Tank;
   onboardingCompletedAt: number | null;
+  /** The last exchange with your account that is already in here. See `features/account/sync.ts`. */
+  synced: string | null;
 }

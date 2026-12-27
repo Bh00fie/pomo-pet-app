@@ -12,6 +12,7 @@ check anything here that Apple's own pages contradict.
 | No request for push messages. The app only plans its own notifications | `scripts/no-push.js` |
 | The tank is part of the phone's backup, so it survives a new phone | `RCTAsyncStorageExcludeFromBackup` in `app.json` |
 | The test buttons are gone in a store build. They stay in Expo Go and in the browser copy | `src/features/settings/testing.ts` |
+| Accounts with email and password, and Delete my account in the app, which Apple asks for | `src/features/account` |
 | Privacy policy and Help in Settings, and Start all over for everybody | `SettingsSheet.tsx` |
 | The help page and the privacy policy | the `mainportfolio` repo, `public/pomo-pet/` |
 | Name, subtitle, description, keywords, category and age rating | `store.config.json` |
@@ -26,8 +27,13 @@ store text. **Not checked: the app on a real iPhone.** No store build has been m
 1. Join the [Apple Developer Program](https://developer.apple.com/programs/enroll/) ($99 a year). Apple checks who you are,
    which can take a few days.
 2. Node 22.13 or newer on your computer: `winget install OpenJS.NodeJS.LTS`.
-3. The help page and the privacy policy have to be online. Apple opens both.
-4. Decide on the name. "Pomo Pet" is also the name of a Pomodoro web app and of a small program for Mac and Windows. Apple
+3. The help page and the privacy policy have to be online. Apple opens both. **The policy still needs a way to reach you
+   privately**, such as an email address: people may ask what is kept about them, and the help page only links to GitHub, where
+   everyone can read along.
+4. An account means that you keep personal data. In the United Kingdom most people who do that for an app pay the ICO a fee
+   of about £52 a year. The [ICO's own questions](https://ico.org.uk/for-organisations/data-protection-fee/data-protection-fee-self-assessment/)
+   tell you whether you have to.
+5. Decide on the name. "Pomo Pet" is also the name of a Pomodoro web app and of a small program for Mac and Windows. Apple
    only checks that no other app in the store has exactly your name, and only says so when you make the app there. The id
    `com.bh00fie.pomopet` can never change after the first upload, but nobody sees it.
 
@@ -58,7 +64,9 @@ npx eas-cli@latest metadata:push
 That sends `store.config.json`. The rest is by hand in [App Store Connect](https://appstoreconnect.apple.com):
 
 - **Pictures:** drag in `docs/store/iphone` and `docs/store/ipad`, in order. They are one long beach, so the order matters.
-- **App privacy:** "Data not collected".
+- **App privacy:** since accounts came in, not "Data not collected" any more. Choose **Email Address**, **User ID** and
+  **Gameplay Content**. For each: used for App Functionality, linked to the person, not used for tracking. Nothing else. First
+  compare it with [Firebase's own list](https://firebase.google.com/docs/ios/app-store-data-collection), which changes.
 - **Age rating:** answer no or none to everything, also to the newer questions that the file cannot send yet, such as
   social media and shared location. That should give 4+.
 - **Price:** free.
@@ -68,13 +76,23 @@ That sends `store.config.json`. The rest is by hand in [App Store Connect](https
   it is public.
 - **Notes for the reviewer:**
 
-  > No account is needed. To see the main loop quickly, slide the ruler on the Timer tab to 5 minutes and press Start. When
+  > No account is needed. It is optional, and only for using the same tank on another device. A test account is in the
+  > sign-in fields. You can delete an account in My aquarium > Settings > Your account. To see the main loop quickly, slide the ruler on the Timer tab to 5 minutes and press Start. When
   > the time is over an egg appears. Hold a finger on it until it hatches. Leaving the app for more than 8 seconds during a
   > session ends it on purpose, and one animal falls ill until the next finished session. Everything in the shop is paid
   > with points earned in the app. There are no purchases.
 
+Make that test account in the app first, and fill it in under Sign-In Information. Do not put its password in this repo.
+
 Then pick the build and press Add for Review. After Apple says yes, you release it yourself, because
 `automaticRelease` is off.
+
+## Google and Apple login on the phone
+
+The browser version has Google. The phone has only email and password, for two reasons. Both logins need a real build, so
+they cannot be tried in Expo Go. And an app with Google login also has to offer one like Sign in with Apple
+(rule 4.8), so they come together. With only email and password that rule does not apply. To add them: Sign in with Apple in the Apple
+Developer account, `expo-apple-authentication` and a Google sign-in package, both providers in Firebase, and `googleWorks` in `cloud.ts`.
 
 ## Still open
 

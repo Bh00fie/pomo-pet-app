@@ -9,6 +9,7 @@ import { StyleSheet, View } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
+import { useAccountSync } from '@/features/account/useAccountSync';
 import { OnboardingScreen } from '@/features/onboarding/OnboardingScreen';
 import { useLeaveEarlyPenalty, useSessionReward } from '@/features/pet';
 import { useSavedSession, useStayAwake, useTabTitle } from '@/features/timer';
@@ -24,6 +25,7 @@ function SessionBridge() {
   useStayAwake();
   useTabTitle();
   useOtherTabs();
+  useAccountSync();
   return null;
 }
 

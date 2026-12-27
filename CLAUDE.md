@@ -13,8 +13,8 @@ still behave.
 
 **The user asked to get it ready for the App Store on 2026-12-27.** `docs/APP_STORE.md` says what is done and
 what only he can do. No store build has been made yet, because that needs his Apple account. The app's Settings
-link to a help page and a privacy policy in the `mainportfolio` repo (`public/pomo-pet/`). **The policy says the app
-collects and sends nothing. Anything that changes that has to change the policy, the privacy manifest in `app.json`
+link to a help page and a privacy policy in the `mainportfolio` repo (`public/pomo-pet/`). **The policy says
+what an account keeps. Anything that changes what is kept or sent has to change the policy, the privacy manifest in `app.json`
 and Apple's privacy form too.**
 
 ## What this is
@@ -111,6 +111,28 @@ exact page that was designed and tested in a browser.
 This replaces the earlier "do not switch the MVP to 3D" decision. The user overruled it by picking
 this design. The `explore/3d-aquarium` branch stays as history. The last commit with the 2D tank is
 `1669127`. Skia is gone since 2026-12-26: it was only used for six icons.
+
+## Accounts
+
+The user asked for them on 2026-12-27, first for the phone. They are optional: Apple wants an app like this to work without a
+login, and somebody without an account must never contact Google.
+
+- `src/features/account`: `join.ts` (how two tanks become one, pure), `sync.ts` (one exchange, and how it survives a lost
+  answer, pure), `engine.ts` (when, and the state for the screen), `firebase.ts` (the only file that talks to Firebase),
+  `AccountPanel.tsx`.
+- Firebase project `pomo-pet-fcc85`, in the user's Google account, free plan. Login is in the US, Firestore in London. The keys in
+  `config/firebase.ts` are public by design. **`firestore.rules` is what protects the tanks.** It is published by hand in the
+  console (Firestore, Rules), so paste it there after a change.
+- **Never copy one tank over another.** Always `joinTanks(base, here, there)`. A new field in `PersistedState` needs a rule there, or
+  it is lost, and `EMPTY_TANK` needs its value.
+- `synced` in the store and `agreed` in the memory belong together: `synced` says which exchange is already in the tank. They are
+  two writes, so the order in `sync.ts` matters. Clear the memory last when somebody logs out.
+- Do not import `firebase`, `./firebase` or `./login` at the top of any other file. On the phone that starts Firebase with the
+  app. A test checks it.
+- An account that was deleted on another device is `gone`: log out here, keep the tank, and never save it there again.
+- **On the phone there is only email and password.** Google needs a real build, and then Apple's own login has to be next to it
+  (rule 4.8). `googleWorks` in `cloud.ts`.
+- To test without the real Firebase: set `globalThis.pomoPetTest` to the address of the Auth emulator and a port with Firestore.
 
 ## Animals, sizes, value
 
@@ -216,8 +238,8 @@ this design. The `explore/3d-aquarium` branch stays as history. The last commit 
 
 ### Store and migrations
 
-- Zustand + AsyncStorage. `SCHEMA_VERSION` is 7 (v7 added `eggs`, `points`, `earned`, `tank.decor` and
-  `tank.spare`).
+- Zustand + AsyncStorage. `SCHEMA_VERSION` is 8 (v7 added `eggs`, `points`, `earned`, `tank.decor` and
+  `tank.spare`, v8 `synced`).
 - Bump it when the saved shape **or the meaning of a default** changes, and add a migration and a
   test. `persist` lays saved state over the defaults, so old values survive otherwise.
 - `Fish` is defined once, in `pet/model.ts`. `store/types.ts` re-exports it.
@@ -306,8 +328,8 @@ The user agreed these rules on 2026-12-26. They are pure functions in `src/featu
 
 - iOS only for v1.
 - React Native + Expo, EAS Build/Submit.
-- No custom backend for the MVP. Game Center can cover leaderboards later.
-- Local data only (Zustand + AsyncStorage, versioned from day one).
+- No server of our own. Accounts are Firebase. Game Center can cover leaderboards later.
+- Everything is on the device first (Zustand + AsyncStorage, versioned from day one). An account only copies it.
 - **Free first.** The whole MVP is built and tried in App Store Expo Go. The $99 Apple Developer
   enrollment happens only after the user has used the free build and likes it. Do not suggest paying
   earlier.

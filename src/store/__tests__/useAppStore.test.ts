@@ -480,7 +480,7 @@ describe('the tank', () => {
     const saved = useAppStore.persist.getOptions().partialize!(useAppStore.getState()) as object;
 
     expect(Object.keys(saved).sort()).toEqual(
-      ['earned', 'eggs', 'entitlements', 'fish', 'onboardingCompletedAt', 'points', 'settings', 'stats', 'tank'],
+      ['earned', 'eggs', 'entitlements', 'fish', 'onboardingCompletedAt', 'points', 'settings', 'stats', 'synced', 'tank'],
     );
   });
 

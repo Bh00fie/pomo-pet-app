@@ -1,7 +1,10 @@
+import { useState } from 'react';
 import { ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { APP } from '@/config';
+import { AccountPanel } from '@/features/account/AccountPanel';
+import { BottomSheet } from '@/features/aquarium/BottomSheet';
 import type { SpeciesId, Stage } from '@/features/pet/model';
 import { AnimalPicture } from '@/features/tank/AnimalPicture';
 import { onComputer } from '@/features/timer/leaving';
@@ -17,8 +20,8 @@ interface Step {
 
 /** On a computer you work in other tabs, so leaving is not punished there. */
 const ON_A_COMPUTER = {
-  title: 'Keep the tab open',
-  body: 'The clock keeps going while you work in other tabs and programs. Closing this tab ends the session.',
+  title: 'Work in other tabs',
+  body: 'The clock keeps going while you work in other tabs and programs. The name of this tab says how long is left.',
 };
 
 const STEPS: readonly Step[] = [
@@ -54,6 +57,7 @@ export function OnboardingScreen() {
   const insets = useSafeAreaInsets();
   const { wide, left, column } = useLayout();
   const completeOnboarding = useAppStore((s) => s.completeOnboarding);
+  const [logsIn, setLogsIn] = useState(false);
 
   const name = (
     <>
@@ -78,7 +82,17 @@ export function OnboardingScreen() {
       </View>
     </View>
   ));
-  const button = <Button label="Fill my tank" onPress={completeOnboarding} style={styles.button} />;
+  const button = (
+    <View style={styles.buttons}>
+      <Button label="Fill my tank" onPress={completeOnboarding} />
+      <Button small variant="quiet" label="I already have a tank" onPress={() => setLogsIn(true)} />
+      {logsIn && (
+        <BottomSheet onClose={() => setLogsIn(false)} style={styles.sheet}>
+          <AccountPanel onClose={() => setLogsIn(false)} onLoggedIn={() => setLogsIn(false)} />
+        </BottomSheet>
+      )}
+    </View>
+  );
 
   if (wide) {
     // The same two parts as the app itself: what you do on the left, and the rest next to it.
@@ -111,7 +125,8 @@ const useStyles = makeStyles((colors) => ({
   side: { justifyContent: 'center', gap: spacing.lg },
   // Not wider than is easy to read, for an iPad.
   list: { width: '100%', maxWidth: 560, alignSelf: 'center' },
-  button: { width: '100%', maxWidth: 560, alignSelf: 'center' },
+  buttons: { width: '100%', maxWidth: 560, alignSelf: 'center', gap: spacing.md },
+  sheet: { height: '88%' },
   content: { flexGrow: 1, justifyContent: 'center', gap: spacing.lg, paddingVertical: spacing.lg },
   name: { fontSize: 52, lineHeight: 56, letterSpacing: -1.2 },
   intro: { fontSize: 19, lineHeight: 26, marginTop: -spacing.sm, marginBottom: spacing.sm },

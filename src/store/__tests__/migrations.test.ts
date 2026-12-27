@@ -375,7 +375,7 @@ describe('migrate, v6 -> v7, eggs, points and decorations', () => {
   });
 
   it('is the current version', () => {
-    expect(SCHEMA_VERSION).toBe(7);
+    expect(SCHEMA_VERSION).toBe(8);
   });
 
   it('starts earned at what the animals are worth, with no eggs, points or things', () => {

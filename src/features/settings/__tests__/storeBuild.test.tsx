@@ -37,6 +37,13 @@ it('has no test buttons', async () => {
   expect(screen.getByText('Start all over')).toBeTruthy();
 });
 
+it('offers an account, and can do without one', async () => {
+  await render(<SettingsSheet onClose={() => {}} />);
+  expect(screen.getByText('Make an account')).toBeTruthy();
+  expect(screen.getByText('Log in')).toBeTruthy();
+  expect(screen.getByText('Without an account everything stays on this device, and nothing is sent anywhere.')).toBeTruthy();
+});
+
 it('opens the privacy policy and the help page', async () => {
   const open = jest.spyOn(Linking, 'openURL').mockResolvedValue();
   await render(<SettingsSheet onClose={() => {}} />);
