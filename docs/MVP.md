@@ -27,7 +27,7 @@ the pet (Forest-style accountability), which is the core retention hook.
 1. **Pomodoro timer** — start/pause/reset, customizable work and break lengths
 2. **One starter pet species** with 3 growth stages (Fry/Juvenile/Elder). There are now 15 species:
    the starter and 14 to buy
-3. **Session → reward loop**: every completed session lays one egg. The user holds it to warm it
+3. **Session → reward loop**: every completed session lays one egg, and the first one is free. The user holds it to warm it
    until it hatches. An unopened egg is saved. Below `REWARDS.longSessionThresholdMinutes` it holds a
    Fry of the active species, at or above it a Juvenile of a random owned species
 4. **Merge mechanic** — merging N same-stage fish is the only way to *cross* a stage boundary

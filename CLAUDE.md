@@ -215,6 +215,8 @@ login, and somebody without an account must never contact Google.
 
 ### Rewards
 
+- **The first egg is free** (`completeOnboarding`). The user agreed it on 2026-12-27, so people see in seconds what the app is about. It
+  is a Fry of the starter, and it is no session: no streak, no minutes. Starting all over gives it again.
 - Every completed focus session lays exactly one egg, and what is in it is decided right then
   (`applySessionReward`). Nothing gains XP.
 - **An egg that is not opened yet is saved** (`eggs`). `openEgg` moves its animal to `fish`. That
@@ -342,7 +344,7 @@ The user agreed these rules on 2026-12-26. They are pure functions in `src/featu
 - Animation in the app is Reanimated 4. The tank is three.js in a web view. No Lottie or Rive
   (need a dev client). No Moti.
 - No real money until the paid phase (M6b). Everything costs points.
-- Every completed session gives one egg with one animal; merging is the only way up a stage.
+- Every completed session gives one egg with one animal, and the first egg is free; merging is the only way up a stage.
 
 ### Commit convention
 

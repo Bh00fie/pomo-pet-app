@@ -30,7 +30,7 @@ On a computer, what you do stands on the left and the tank gets the rest of the 
 The app is one screen with one tank and three tabs: **Timer**, **Past** and **My aquarium**.
 
 1. **Pick a length**, from 5 to 90 minutes, on a ruler or with minus and plus. The screen says what will hatch before you start.
-2. **Finish the session** and you get an egg. Hold a finger on it to warm it. It glows, the shape of the animal shows through, and it breaks open. An egg you have not opened waits for you, also after you close the app.
+2. **Finish the session** and you get an egg. The first one is free, so you can hatch an animal seconds after you open the app. Hold a finger on it to warm it. It glows, the shape of the animal shows through, and it breaks open. An egg you have not opened waits for you, also after you close the app.
 
    | Session | In the egg |
    | --- | --- |
@@ -110,7 +110,7 @@ The rules of the game are plain TypeScript functions with no React, React Native
 | | |
 | --- | --- |
 | Built | Timer, 3D tank, eggs, fifteen animals, merging, sick animals, points, selling, a shop, a tank that grows, day and night, the Past calendar, a layout for computers, optional accounts, settings and first-launch guide |
-| Tested | 883 automated tests in 49 files and a type check, run by GitHub on every change. The screens were also clicked through in a browser |
+| Tested | 886 automated tests in 49 files and a type check, run by GitHub on every change. The screens were also clicked through in a browser |
 | Not done | The [check on a real iPhone](docs/PLAN.md#consolidated-on-device-checklist--everything-to-test-on-your-phone-all-six-milestones), starting with heat and battery over a full session |
 | After that | Decide whether to join the Apple Developer Program, then add real payments and release |
 

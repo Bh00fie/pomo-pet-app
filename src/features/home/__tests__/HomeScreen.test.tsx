@@ -191,6 +191,28 @@ describe('the egg', () => {
     expect(screen.getByLabelText('25:00 left')).toBeTruthy();
   });
 
+  it('is there the moment you start, and says how to get the next one', async () => {
+    store().completeOnboarding();
+    await render(<App />);
+    expect(screen.getByText('Your first egg')).toBeTruthy();
+    expect(screen.getByText('Hold the egg to warm it.')).toBeTruthy();
+    await warmEgg();
+    expect(screen.getByText('Your first animal. Every session you finish gives you another egg.')).toBeTruthy();
+    await press('Put it in my tank');
+    expect(store().fish).toHaveLength(1);
+    expect(screen.getByLabelText('25:00 left')).toBeTruthy();
+  });
+
+  it('says what it is worth from the first session on', async () => {
+    store().completeOnboarding();
+    store().openEgg(NOON);
+    store().awardSessionCompletion(25 * MINUTE, NOON);
+    await render(<App />);
+    expect(screen.getByText('Your egg is ready')).toBeTruthy();
+    await warmEgg();
+    expect(screen.getByText('A Fry, worth 1 point. You have 2 now.')).toBeTruthy();
+  });
+
   it('opens once, also when the page says so twice', async () => {
     lay('e1');
     lay('e2');

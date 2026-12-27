@@ -52,6 +52,10 @@ function resolveOwnedCatalogSpeciesIds(s: Pick<AppStore, 'entitlements'>): Speci
 
 interface AppActions {
   setSettings: (patch: Partial<Settings>) => void;
+  /**
+   * Closes the welcome screen and lays a free first egg. The user wants people to see within seconds what
+   * the app is about, not after their first session (2026-12-27). It is no session: it counts nowhere.
+   */
   completeOnboarding: () => void;
   /**
    * One finished focus session: lays exactly one egg (see `pet/reward.ts` for what is in it), makes
@@ -193,7 +197,12 @@ export const useAppStore = create<AppStore>()(
       lastSale: null,
 
       setSettings: (patch) => set((s) => ({ settings: { ...s.settings, ...patch } })),
-      completeOnboarding: () => set({ onboardingCompletedAt: Date.now() }),
+      completeOnboarding: () => {
+        if (get().onboardingCompletedAt !== null) return; // a double tap is no second egg
+        const now = Date.now();
+        const egg = { id: generateFishId(now), speciesId: STARTER_SPECIES_ID, stage: 'fry' as const, laidAt: now };
+        set((s) => ({ onboardingCompletedAt: now, eggs: [...s.eggs, egg] }));
+      },
 
       awardSessionCompletion: (focusMs, now) =>
         set((s) => {

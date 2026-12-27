@@ -48,6 +48,7 @@ export function HomeScreen() {
   const hydrated = useAppStore(selectHydrated);
   const fish = useAppStore(selectFish);
   const egg = useAppStore(selectEgg);
+  const noSessionYet = useAppStore((s) => s.stats.completedSessions === 0);
   const tank = useAppStore((s) => s.tank);
   const lastMerge = useAppStore((s) => s.lastMerge);
   const openEgg = useAppStore((s) => s.openEgg);
@@ -159,6 +160,7 @@ export function HomeScreen() {
           animal={newcomer}
           count={newcomer ? fish.filter((f) => f.speciesId === newcomer.speciesId && f.stage === newcomer.stage).length : 0}
           justNow={justNow}
+          first={noSessionYet && fish.every((f) => f.id === newcomer?.id)}
           broken={failure !== null}
           onOpen={open}
           onKeep={keep}

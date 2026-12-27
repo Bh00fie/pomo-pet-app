@@ -27,7 +27,7 @@ const ON_A_COMPUTER = {
 const STEPS: readonly Step[] = [
   {
     title: 'Focus hatches an egg',
-    body: 'A finished session gives you an egg. Hold it to warm it. From 50 minutes the animal is bigger.',
+    body: 'Your first egg is free and hatches in seconds. After that, every session you finish gives you one.',
     animals: [{ speciesId: 'coral-tetra', stage: 'fry', size: 62 }],
   },
   {

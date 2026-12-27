@@ -76,11 +76,12 @@ That sends `store.config.json`. The rest is by hand in [App Store Connect](https
   it is public.
 - **Notes for the reviewer:**
 
-  > No account is needed. It is optional, and only for using the same tank on another device. A test account is in the
-  > sign-in fields. You can delete an account in My aquarium > Settings > Your account. To see the main loop quickly, slide the ruler on the Timer tab to 5 minutes and press Start. When
-  > the time is over an egg appears. Hold a finger on it until it hatches. Leaving the app for more than 8 seconds during a
-  > session ends it on purpose, and one animal falls ill until the next finished session. Everything in the shop is paid
-  > with points earned in the app. There are no purchases.
+  > Press Fill my tank and hold a finger on the free first egg until it hatches. For a whole session, slide the ruler on the
+  > Timer tab to 5 minutes and press Start. When the time is over there is another egg. Leaving the app for more than 8 seconds
+  > during a session ends it on purpose, and one animal falls ill until the next finished session. Everything in the shop is
+  > paid with points earned in the app. There are no purchases. No account is needed: it is optional, and only for using the
+  > same tank on another device. A test account is in the sign-in fields. You can delete an account in My aquarium >
+  > Settings > Your account.
 
 Make that test account in the app first, and fill it in under Sign-In Information. Do not put its password in this repo.
 

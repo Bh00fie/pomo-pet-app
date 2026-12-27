@@ -19,6 +19,8 @@ interface EggScreenProps {
   count: number;
   /** True when the session ended just now, false when the egg waited while the app was closed. */
   justNow: boolean;
+  /** The free egg somebody starts with. It is also the explanation of the app. */
+  first: boolean;
   /** The 3D egg cannot be shown on this phone, so a button opens it. */
   broken: boolean;
   onOpen: () => void;
@@ -27,7 +29,7 @@ interface EggScreenProps {
 
 /** The words over the egg. The egg itself is in the 3D page (`tank/web/egg.js`), which also feels the
  *  finger that warms it, so nothing here may catch a touch except the buttons. */
-export function EggScreen({ animal, count, justNow, broken, onOpen, onKeep }: EggScreenProps) {
+export function EggScreen({ animal, count, justNow, first, broken, onOpen, onKeep }: EggScreenProps) {
   const styles = useStyles();
   const insets = useSafeAreaInsets();
   const { wide, left, column, title: size } = useLayout();
@@ -41,7 +43,7 @@ export function EggScreen({ animal, count, justNow, broken, onOpen, onKeep }: Eg
     return (
       <View style={root} pointerEvents="box-none">
         <View style={words} pointerEvents="none" accessibilityLiveRegion="polite">
-          <Text variant="title" style={title}>{justNow ? 'Session done!' : 'Your egg is ready'}</Text>
+          <Text variant="title" style={title}>{justNow ? 'Session done!' : first ? 'Your first egg' : 'Your egg is ready'}</Text>
           <Text style={styles.body}>{broken ? 'There is an animal in your egg.' : 'Hold the egg to warm it.'}</Text>
         </View>
         {broken && (
@@ -60,8 +62,10 @@ export function EggScreen({ animal, count, justNow, broken, onOpen, onKeep }: Eg
         <Text variant="title" style={title} adjustsFontSizeToFit numberOfLines={1}>
           {getSpecies(animal.speciesId).name}
         </Text>
-        <Text style={styles.body}>
-          {capital(withArticle(STAGE_LABELS[animal.stage]))}, worth {value} {value === 1 ? 'point' : 'points'}.{count > 1 ? ` You have ${count} now.` : ''}
+        <Text style={[styles.body, !wide && styles.middle]}>
+          {first && !justNow
+            ? 'Your first animal. Every session you finish gives you another egg.'
+            : `${capital(withArticle(STAGE_LABELS[animal.stage]))}, worth ${value} ${value === 1 ? 'point' : 'points'}.${count > 1 ? ` You have ${count} now.` : ''}`}
         </Text>
       </Animated.View>
       <Animated.View entering={FadeIn.delay(broken ? 0 : NAME_AFTER_MS + 200).duration(300)} style={buttons} pointerEvents="box-none">
@@ -81,6 +85,7 @@ const useStyles = makeStyles(() => ({
   centre: { alignItems: 'center' },
   title: { letterSpacing: -0.9 },
   body: { fontSize: 18.5, lineHeight: 25 },
+  middle: { textAlign: 'center' },
   buttons: { width: '100%', maxWidth: 560, alignSelf: 'center' },
   under: { paddingHorizontal: spacing.xl, marginTop: 'auto' },
 }));
