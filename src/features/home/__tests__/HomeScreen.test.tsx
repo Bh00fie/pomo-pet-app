@@ -268,7 +268,7 @@ describe('the tabs', () => {
     await openTab('My aquarium');
     await press('Show: Shop');
     expect(mockTank.want.edit).toBe(false);
-    await press('Buy Red coral for 5 points');
+    await press('Buy Staghorn coral for 5 points');
     expect(mockTank.want).toMatchObject({ edit: true, place: true });
     await say({ type: 'square', cell: [2, 1] });
     expect(mockTank.want).toMatchObject({ edit: false, place: false, decor: { '2,1': 'coral' } });

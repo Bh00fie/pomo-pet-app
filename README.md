@@ -13,7 +13,7 @@ It is not on the App Store yet, and the check on a real iPhone is still to be do
   <img src="docs/images/past.webp" width="24%" alt="The Past tab: a month of days, each focused day a small tank with layers of sand, and days in a row joined into one long tank">
   <img src="docs/images/aquarium.webp" width="24%" alt="The My aquarium tab: points at the top, the tank, and a tile for each kind of animal you have">
   <img src="docs/images/merge.gif" width="24%" alt="Opening the three small clownfish and pressing Merge three, which makes one bigger clownfish">
-  <img src="docs/images/shop.webp" width="24%" alt="The shop: coral, plants, a starfish and a clay cave, each with a price in points">
+  <img src="docs/images/shop.webp" width="24%" alt="The shop: coral, plants, a starfish and an old jar from the reef, each with a price in points">
 </p>
 
 On a computer, what you do stands on the left and the tank gets the rest of the window:
@@ -38,7 +38,7 @@ The app is one screen with one tank and three tabs: **Timer**, **Past** and **My
    | 50 minutes or more | A Juvenile, already one size up, of a random species you own |
 
 3. **Merge** three animals of the same kind and size to get one of the next size: Fry, then Juvenile, then Elder. It is done in My aquarium.
-4. **Sell and buy.** An animal sells for what it is worth: a small fish 1 point, a shark 10, and three times more for each merge. Points buy new kinds of animals, coral, plants, starfish and a clay cave. A sale can be undone for a few seconds, and an unwell animal cannot be sold.
+4. **Sell and buy.** An animal sells for what it is worth: a small fish 1 point, a shark 10, and three times more for each merge. Points buy new kinds of animals and twelve things for the sand: six from the reef, such as coral and kelp, and six from a living room that sank, such as a teapot to swim into. A sale can be undone for a few seconds, and an unwell animal cannot be sold.
 5. **Grow the tank.** The more everything you have ever hatched is worth, the more floor squares you can add, up to 20. Selling never takes one away. Put them where you like: an L, an S, a ring.
 6. **Leave for more than 8 seconds** and the session ends with no egg, the water turns cloudy, and your newest healthy animal goes grey and sinks to the sand. The next session you finish cures it. Opening Control Center, stepping away during a break and pressing "Give up" never make an animal ill. On a computer this rule is off, because there you work in other tabs while the clock runs. The browser's tab shows the time left, and says when your egg is ready.
 

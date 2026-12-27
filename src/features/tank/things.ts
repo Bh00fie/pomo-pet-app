@@ -1,13 +1,18 @@
 /**
  * What you can buy for the floor of the tank. A thing stands on one square and replaces whatever
- * grows there by itself. How it looks lives with the 3D tank (`web/tank.js`), under the same id.
+ * was there by itself. How it looks lives with the 3D tank (`web/things.js`), under the same id.
+ *
+ * Half of them come from the reef and half sank: a living room fell off a boat long ago. The first
+ * six ids are older than their names, and stay because people have them saved.
  *
  * Pure data, no imports from React or three.js.
  */
 import { SHOP } from '@/config';
 import type { Cell } from './plan';
 
-export type ThingId = 'coral' | 'amber' | 'tall' | 'weed' | 'star' | 'pot';
+export type ReefId = 'coral' | 'amber' | 'tall' | 'weed' | 'star' | 'pot';
+export type SunkId = 'cup' | 'horn' | 'bottle' | 'boot' | 'record' | 'teapot';
+export type ThingId = ReefId | SunkId;
 
 export interface Thing {
   id: ThingId;
@@ -15,17 +20,32 @@ export interface Thing {
   price: number;
 }
 
-const NAMES: Record<ThingId, string> = {
-  coral: 'Red coral',
-  amber: 'Amber coral',
-  tall: 'Tall plant',
-  weed: 'Short plant',
+const REEF: Record<ReefId, string> = {
+  coral: 'Staghorn coral',
+  amber: 'Brain coral',
+  tall: 'Kelp',
+  weed: 'Broad leaf',
   star: 'Starfish',
-  pot: 'Clay cave',
+  pot: 'Sunken jar',
 };
+const SUNK: Record<SunkId, string> = {
+  cup: 'Teacup coral',
+  horn: 'Gramophone',
+  bottle: 'Kelp in a bottle',
+  boot: 'Plant in a boot',
+  record: 'Star on a record',
+  teapot: 'Teapot',
+};
+const inOrder = <Id extends ThingId>(names: Record<Id, string>): Thing[] =>
+  (Object.keys(names) as Id[]).map((id) => ({ id, name: names[id], price: SHOP.thingPrice[id] }));
 
-/** In shop order. */
-export const THINGS: readonly Thing[] = (Object.keys(NAMES) as ThingId[]).map((id) => ({ id, name: NAMES[id], price: SHOP.thingPrice[id] }));
+/** The two groups of the shop, each in its own order. */
+export const THING_GROUPS: readonly { title: string; things: readonly Thing[] }[] = [
+  { title: 'From the reef', things: inOrder(REEF) },
+  { title: 'Things that sank', things: inOrder(SUNK) },
+];
+/** All of them in shop order, which is also their order in `assets/things.webp`. */
+export const THINGS: readonly Thing[] = THING_GROUPS.flatMap((group) => group.things);
 
 export function getThing(id: ThingId): Thing {
   return THINGS.find((t) => t.id === id)!;

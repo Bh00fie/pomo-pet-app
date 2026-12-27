@@ -1,16 +1,21 @@
-import { cellKey, getThing, THINGS, withSpare } from '../things';
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
+
+import { cellKey, getThing, THING_GROUPS, THINGS, withSpare } from '../things';
 
 describe('THINGS', () => {
-  it('lists six things in shop order with their prices', () => {
-    expect(THINGS.map((t) => [t.id, t.name, t.price])).toEqual([
-      ['coral', 'Red coral', 5],
-      ['amber', 'Amber coral', 5],
-      ['tall', 'Tall plant', 4],
-      ['weed', 'Short plant', 3],
-      ['star', 'Starfish', 3],
-      ['pot', 'Clay cave', 12],
+  it('lists the reef and then the things that sank, with their prices', () => {
+    expect(THING_GROUPS.map((g) => [g.title, ...g.things.map((t) => `${t.id}: ${t.name}, ${t.price}`)])).toEqual([
+      ['From the reef', 'coral: Staghorn coral, 5', 'amber: Brain coral, 5', 'tall: Kelp, 4', 'weed: Broad leaf, 3', 'star: Starfish, 3', 'pot: Sunken jar, 12'],
+      ['Things that sank', 'cup: Teacup coral, 7', 'horn: Gramophone, 9', 'bottle: Kelp in a bottle, 6', 'boot: Plant in a boot, 5', 'record: Star on a record, 5', 'teapot: Teapot, 15'],
     ]);
-    expect(getThing('pot').name).toBe('Clay cave');
+    expect(THINGS).toHaveLength(12);
+    expect(getThing('pot').name).toBe('Sunken jar');
+  });
+
+  it('has a shape in the 3D tank for each of them', () => {
+    const shapes = readFileSync(resolve(__dirname, '../web/things.js'), 'utf8').match(/const MAKE = \{([\s\S]*?)\n\};/)![1]!;
+    expect([...shapes.matchAll(/^ {2}(\w+)[:(]/gm)].map((m) => m[1]).sort()).toEqual(THINGS.map((t) => t.id).sort());
   });
 });
 

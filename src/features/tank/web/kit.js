@@ -30,22 +30,6 @@ import * as T from 'three';
     };
     return m;
   }
-  /* A stem with an S-bend and pairs of leaves, like the two in the sketch. */
-  function buildPlant(height, leaves, color, leafColor, lean) {
-    const g = new T.Group(), at = (t) => new T.Vector3(sin(t * 4.4) * .15 * lean + t * t * .12 * lean, t * height, cos(t * 3.1) * .07 - .07);
-    const pts = []; for (let i = 0; i <= 10; i++) pts.push(at(i / 10));
-    const stem = new T.Mesh(new T.TubeGeometry(new T.CatmullRomCurve3(pts), 28, .034, 7), plantMaterial(color, height)); g.add(stem);
-    const pos = [], idx = [], nor = [], L = .4;
-    const leaf = new T.Shape(); leaf.moveTo(0, 0); leaf.quadraticCurveTo(L * .35, L * .3, L, L * .1); leaf.quadraticCurveTo(L * .45, -L * .16, 0, 0);
-    const lg = new T.ExtrudeGeometry(leaf, { depth: .012, bevelEnabled: true, bevelSize: .008, bevelThickness: .008, bevelSegments: 1, curveSegments: 9 }), lp = lg.attributes.position, ln = lg.attributes.normal, v = new T.Vector3(), q = new T.Matrix4(), e = new T.Euler();
-    for (let i = 0; i < leaves; i++) {
-      const t = .16 + .84 * i / (leaves - 1), s = (1.15 - .55 * t), c = at(t);
-      e.set(0, i * 2.4 + (i % 2) * .3, .55 + t * .35); q.compose(c, new T.Quaternion().setFromEuler(e), new T.Vector3(s, s, s));
-      for (let k = 0; k < lp.count; k++) { v.fromBufferAttribute(lp, k).applyMatrix4(q); pos.push(v.x, v.y, v.z); v.fromBufferAttribute(ln, k).applyEuler(e); nor.push(v.x, v.y, v.z); idx.push(pos.length / 3 - 1); }
-    }
-    const G = new T.BufferGeometry(); G.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); G.setAttribute('normal', new T.Float32BufferAttribute(nor, 3)); G.setIndex(idx);
-    g.add(new T.Mesh(G, plantMaterial(leafColor, height))); g.children.forEach((m) => { m.castShadow = true; }); return g;
-  }
 
   /* ---------- one shape instead of many ---------- */
 
@@ -63,11 +47,11 @@ import * as T from 'three';
       const corners = size((g) => g.attributes.position.count), pos = new Float32Array(corners * 3), nor = new Float32Array(corners * 3), color = new Float32Array(corners * 3), uv = map && new Float32Array(corners * 2), from = sways && new Float32Array(corners * 4), idx = new (corners > 65535 ? Uint32Array : Uint16Array)(size((g) => (g.index || g.attributes.position).count));
       let at = 0, n = 0;
       list.forEach((m) => {
-        const g = m.geometry, P = g.attributes.position, N = g.attributes.normal, c = m.material.color, e = m.matrixWorld.elements; normal.getNormalMatrix(m.matrixWorld);
+        const g = m.geometry, P = g.attributes.position, N = g.attributes.normal, own = g.attributes.color, c = m.material.color, e = m.matrixWorld.elements; normal.getNormalMatrix(m.matrixWorld);
         for (let i = 0; i < P.count; i++) {
           const o = (at + i) * 3; v.fromBufferAttribute(P, i);
           if (from) from.set([min(1.4, max(0, v.y / BEND)) ** 2 * hypot(e[0], e[1], e[2]), v.y, e[12], e[14]], (at + i) * 4);
-          v.applyMatrix4(m.matrixWorld).toArray(pos, o); v.fromBufferAttribute(N, i).applyNormalMatrix(normal).toArray(nor, o); color[o] = c.r; color[o + 1] = c.g; color[o + 2] = c.b;
+          v.applyMatrix4(m.matrixWorld).toArray(pos, o); v.fromBufferAttribute(N, i).applyNormalMatrix(normal).toArray(nor, o); color[o] = c.r * (own ? own.getX(i) : 1); color[o + 1] = c.g * (own ? own.getY(i) : 1); color[o + 2] = c.b * (own ? own.getZ(i) : 1);
           if (uv) { uv[(at + i) * 2] = g.attributes.uv.getX(i); uv[(at + i) * 2 + 1] = g.attributes.uv.getY(i); }
         }
         const count = (g.index || P).count; for (let i = 0; i < count; i++) idx[n++] = at + (g.index ? g.index.getX(i) : i);
@@ -85,4 +69,4 @@ import * as T from 'three';
   }
 
 /** What every other file in this folder builds on. shape.js, creatures.js and friends.js add to it. */
-export const K = { buildPlant, fuse, grain, sway, col, lerp, clamp, ease };
+export const K = { plantMaterial, fuse, grain, sway, col, lerp, clamp, ease };

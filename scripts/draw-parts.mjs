@@ -59,13 +59,12 @@ const { outputFiles } = await build({
     resolveDir: root,
     contents: `
       import * as T from 'three';
-      import { DECOR } from './src/features/tank/web/tank.js';
+      import { makeThing } from './src/features/tank/web/things.js';
       import { THINGS } from './src/features/tank/things';
 
       const flat = ${JSON.stringify(FLAT)};
-      const MAKE = { coral: () => DECOR.coral(), amber: () => DECOR.coral('#FFA53D'), tall: () => DECOR.weed(.9), weed: () => DECOR.weed(.6), star: () => DECOR.star(), pot: () => DECOR.pot() };
-      // How much of its cell each one fills. The short plant stays visibly shorter than the tall one.
-      const FILL = { weed: .76, star: .84 };
+      // How much of its cell each one fills, where that is not nearly all of it.
+      const FILL = { weed: .8, star: .8, boot: .84 };
 
       function things() {
         const cell = 240, canvas = document.createElement('canvas');
@@ -73,7 +72,7 @@ const { outputFiles } = await build({
         const R = new T.WebGLRenderer({ canvas, alpha: true, antialias: true, preserveDrawingBuffer: true });
         R.setSize(canvas.width, canvas.height, false); R.setScissorTest(true);
         THINGS.forEach(({ id }, i) => {
-          const S = new T.Scene(), sun = new T.DirectionalLight('#fff5e4', 2), g = MAKE[id]();
+          const S = new T.Scene(), sun = new T.DirectionalLight('#fff5e4', 2), g = makeThing(id);
           S.add(new T.HemisphereLight('#ffffff', '#cfe6d8', 1.8), sun, g); sun.position.set(3, 8, 6); g.updateMatrixWorld(true);
           const cam = new T.OrthographicCamera(-1, 1, 1, -1, -20, 20);
           cam.position.set(2, 2.2, 3); cam.lookAt(0, 0, 0); cam.updateMatrixWorld(true);

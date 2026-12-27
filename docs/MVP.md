@@ -38,7 +38,7 @@ the pet (Forest-style accountability), which is the core retention hook.
    exactly one sick fish, the mirror of the penalty). The fish itself is never deleted
 6. **Streaks**: consecutive days with at least one completed session
 7. **Past**: a month calendar of focused days, days in a row, longest run, best day
-8. **Points**: sell animals, buy new species, coral, plants, starfish and a clay cave. The tank can
+8. **Points**: sell animals, buy new species, and things for the tank from the reef or from a living room that sank. The tank can
    be reshaped, up to 20 squares
 9. **Monetization**: none for now. Dollar prices and the mock purchase provider were removed; they are
    in commit `5812686`. Real payments are to be added back after Apple Developer enrollment

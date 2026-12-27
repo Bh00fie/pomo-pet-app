@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import { Fragment, type ReactNode } from 'react';
 import { Pressable, ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -10,7 +10,7 @@ import { speciesPrice } from '@/features/shop/shop';
 import { AnimalPicture } from '@/features/tank/AnimalPicture';
 import { squaresAllowed, valueToNextSquare } from '@/features/tank/plan';
 import { ThingPicture } from '@/features/tank/ThingPicture';
-import { THINGS } from '@/features/tank/things';
+import { THING_GROUPS } from '@/features/tank/things';
 import { squareMessage } from '@/features/tank/words';
 import { selectFish, selectPoints, selectSpawnSpeciesId, useAppStore } from '@/store';
 import { fonts, makeStyles, palettes, spacing, useLayout } from '@/theme';
@@ -159,26 +159,30 @@ function Shop({ aquarium }: { aquarium: Aquarium }) {
 
   return (
     <>
-      <Text variant="heading" accessibilityRole="header" style={styles.group}>
-        For the tank
-      </Text>
-      <View style={styles.tiles}>
-        {THINGS.map(({ id, name, price }) => {
-          const have = spare[id] ?? 0;
-          return (
-            <Tile
-              key={id}
-              width={tile}
-              label={have ? `Place ${name}, you have ${have}` : `Buy ${name} for ${inPoints(price)}`}
-              onPress={() => aquarium.startPlacing(id)}
-              picture={<ThingPicture id={id} size={19 * u} />}
-              name={name}
-            >
-              <Small dim={!have && points < price}>{have ? `You have ${have}` : inPoints(price)}</Small>
-            </Tile>
-          );
-        })}
-      </View>
+      {THING_GROUPS.map(({ title, things }, n) => (
+        <Fragment key={title}>
+          <Text variant="heading" accessibilityRole="header" style={[styles.group, n > 0 && styles.second]}>
+            {title}
+          </Text>
+          <View style={styles.tiles}>
+            {things.map(({ id, name, price }) => {
+              const have = spare[id] ?? 0;
+              return (
+                <Tile
+                  key={id}
+                  width={tile}
+                  label={have ? `Place ${name}, you have ${have}` : `Buy ${name} for ${inPoints(price)}`}
+                  onPress={() => aquarium.startPlacing(id)}
+                  picture={<ThingPicture id={id} size={19 * u} />}
+                  name={name}
+                >
+                  <Small dim={!have && points < price}>{have ? `You have ${have}` : inPoints(price)}</Small>
+                </Tile>
+              );
+            })}
+          </View>
+        </Fragment>
+      ))}
 
       <Text variant="heading" accessibilityRole="header" style={[styles.group, styles.second]}>
         New animals

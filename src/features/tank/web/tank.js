@@ -6,6 +6,7 @@ import './shape.js';
 import './creatures.js';
 import './friends.js';
 import { smallEgg } from './egg.js';
+import { ASIDE, makePad, makeThing } from './things.js';
 import { insideGrid } from '../plan';
 
 const { Plan, C, col, lerp, clamp, ease } = K;
@@ -22,47 +23,19 @@ const DAY = { sky: '#ffffff', ground: '#e8c9b0', soft: 1.75, sun: '#fff5e4', bri
 const NIGHT = { sky: '#e6fbff', ground: '#8f7bd0', soft: 1.5, sun: '#cfe2ff', bright: 1.15, front: .3, far: '#1b86b4', near: '#4fd6e6', nearA: .1, top: '#8ff3f0', shade: '#38c9d0', shadeA: .5, rim: '#ffffff', foot: '#150c26' };
 
 const std = (color, o) => new T.MeshStandardMaterial({ color, roughness: .85, ...o });
-const cast = (g) => { g.traverse((m) => { if (m.isMesh) m.castShadow = m.receiveShadow = true; }); return g; };
 /* A steady number from 0 to 1 for a name, so an animal keeps its own depth. */
 const luck = (s) => { let h = 7; for (const c of String(s)) h = (h * 31 + c.charCodeAt(0)) % 9973; return h / 9973; };
 const picture = (size, draw) => { const c = document.createElement('canvas'); c.width = c.height = size; draw(c.getContext('2d'), size); const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; return t; };
 
-/* ---------- things that stand on the sand ---------- */
-export const DECOR = {
-  /* A clay pot on its side, half in the sand. This is the cave. */
-  pot() {
-    const line = [[0, 0], [.2, 0], [.25, .05], [.33, .3], [.35, .5], [.3, .68], [.27, .74], [.34, .78], [.35, .84], [.3, .86], [.24, .8], [.235, .74], [.27, .66], [.31, .5], [.29, .3], [.21, .08], [0, .06]].map(([x, y]) => new T.Vector2(x, y));
-    const g = new T.Group(), lay = new T.Group(), body = new T.Mesh(new T.LatheGeometry(line, 40), std('#D2714E', { side: T.DoubleSide })), band = new T.Mesh(new T.TorusGeometry(.352, .022, 8, 40), std('#FFE3C4'));
-    body.position.y = -.42; band.rotation.x = PI / 2; band.position.y = .02;
-    lay.add(body, band); lay.rotation.set(1.42, 0, -.95); lay.position.y = .2; g.add(lay);
-    return cast(g);
-  },
-  coral(c = '#FF6F7D') {
-    const g = new T.Group(), m = std(c, { roughness: .7 });
-    for (let i = 0; i < 7; i++) {
-      const a = i * 2.4, r = .1 + (i % 3) * .07, h = .3 + (i * .37 % 1) * .35, q = new T.CatmullRomCurve3([new T.Vector3(0, 0, 0), new T.Vector3(cos(a) * r * .5, h * .5, sin(a) * r * .5), new T.Vector3(cos(a) * r * 1.6, h, sin(a) * r * 1.6)]), tip = new T.Mesh(new T.SphereGeometry(.058, 10, 8), m);
-      tip.position.copy(q.points[2]); g.add(new T.Mesh(new T.TubeGeometry(q, 8, .035, 6), m), tip);
-    }
-    return cast(g);
-  },
-  weed(h) {
-    const g = new T.Group(), b = K.buildPlant(h * .7, max(4, round(h * 4)), '#1f7d4d', '#6cc46a', -1);
-    b.position.set(.2, 0, .12); g.add(K.buildPlant(h, max(5, round(h * 6)), '#1f7d4d', '#4db45a', 1), b); g.scale.set(.78, 1, .78);
-    return g;
-  },
-  star() {
-    const s = new T.Shape(), g = new T.Group();
-    for (let i = 0; i <= 10; i++) { const a = i / 10 * PI * 2, r = i % 2 ? .085 : .2; s[i ? 'lineTo' : 'moveTo'](cos(a) * r, sin(a) * r); }
-    const m = new T.Mesh(new T.ExtrudeGeometry(s, { depth: .02, bevelEnabled: true, bevelSize: .035, bevelThickness: .04, bevelSegments: 4 }), std('#F2AE2E'));
-    m.rotation.x = -PI / 2; m.position.y = .03; g.add(m);
-    return cast(g);
-  },
-};
+/* ---------- things that stand on the sand (things.js) ---------- */
 
-/* Which thing goes on a square depends only on that square, so nothing moves when the tank grows. */
-const kind = (i, j) => (((i * 5 + j * 3 + i * j) % 7) + 7) % 7;
-/* The things in the shop (things.ts), as kinds of square. */
-const OWN = { tall: 0, coral: 1, star: 2, weed: 3, amber: 5, pot: -1 };
+/* What is on a square before you put something there. It depends only on that square, so nothing moves when the tank grows.
+   Most of it grew there, and on every third square something sank. */
+const GREW = ['tall', 'coral', 'star', 'weed', null, 'amber', null], SANK = ['bottle', 'cup', 'record', 'boot', null, 'horn', null];
+const mod = (n, m) => ((n % m) + m) % m;
+const found = (i, j) => (mod(i + j, 3) === 2 ? SANK : GREW)[mod(i * 5 + j * 3 + i * j, 7)];
+/* You can swim into these. */
+const CAVES = ['pot', 'teapot'];
 /* The pot goes on the square nearest to (1, 0). */
 const potAt = (cells) => [...cells].sort((p, q) => hypot(p[0] - 1, p[1]) - hypot(q[0] - 1, q[1]))[0];
 
@@ -104,7 +77,7 @@ export class Tank {
       return y + a * (sin(x * 1.9 + i * 2.1) * .7 + sin(z * 2.2 - i * 1.3) * .7);
     };
     const layers = THICK.map((_, i) => new T.Mesh(K.walls(lines, (x, z) => top(i - 1, x, z), (x, z) => top(i, x, z)), std(LAYERS[i], { map: K.grain(), roughness: 1 })));
-    layers.push(new T.Mesh(K.sheet(plan.lines(-.01, BEND), SAND), std(LAYERS[4], { map: K.grain(), roughness: 1 }))); layers.forEach((m) => { m.receiveShadow = true; });
+    layers.push(new T.Mesh(K.sheet(lines, SAND), std(LAYERS[4], { map: K.grain(), roughness: 1 }))); layers.forEach((m) => { m.receiveShadow = true; });
     this.add(...K.fuse(layers));
     this.shade = this.add(K.shadow(plan, DAY.shade, DAY.shadeA));
   }
@@ -123,17 +96,11 @@ export class Tank {
   }
 
   decorate() {
-    const { cells } = this.plan, pot = potAt(cells), pad = new T.Shape(), still = [];
-    pad.moveTo(0, 0); pad.absarc(0, 0, 1, .28, PI * 2 - .12, false);
-    const leaf = new T.ShapeGeometry(pad, 26); leaf.rotateX(-PI / 2);
+    const { cells } = this.plan, pot = potAt(cells), still = [], stand = (g, x, y, z) => { g.position.set(x, y, z); g.traverse((m) => { if (m.isMesh) still.push(m); }); };
     cells.forEach(([i, j]) => {
-      const own = this.decor[i + ',' + j], cave = own ? own === 'pot' : i === pot[0] && j === pot[1], k = own ? OWN[own] : kind(i, j);
-      const g = cave ? DECOR.pot() : k === 1 || k === 5 ? DECOR.coral(k === 5 ? '#FFA53D' : undefined) : k === 0 || k === 3 ? DECOR.weed(min(1.15, (WATER - SAND) * (k ? .55 : .75))) : k === 2 ? DECOR.star() : null;
-      if (g) { g.position.set(i * C - (cave ? 0 : .3), SAND, j * C - (cave ? .1 : .3)); g.traverse((m) => { if (m.isMesh) still.push(m); }); }
-      if ((((i * 2 + j) % 3) + 3) % 3 === 1) [[-.34, .3, .17], [-.12, .42, .1]].forEach(([x, z, s], q) => {
-        const m = new T.Mesh(leaf, std(q ? '#4f9a4c' : '#377f46', { side: T.DoubleSide })); still.push(m);
-        m.scale.setScalar(s); m.position.set(i * C + x, WATER + .02, j * C + z); m.rotation.y = i + q * 2; m.renderOrder = 9; m.castShadow = true;
-      });
+      const id = this.decor[i + ',' + j] || (i === pot[0] && j === pot[1] ? 'pot' : found(i, j)), aside = ASIDE[id] ?? 0;
+      if (id) stand(makeThing(id), i * C - aside, SAND, j * C - (CAVES.includes(id) ? .1 : aside));
+      if (mod(i * 2 + j, 3) === 1) [[-.34, .3, .17], [-.12, .42, .1]].forEach(([x, z, s], q) => { const g = makePad(q); g.scale.setScalar(s); g.rotation.y = i + q * 2; g.traverse((m) => { m.renderOrder = 9; }); stand(g, i * C + x, WATER + .02, j * C + z); });
     });
     if (still.length) this.add(...K.fuse(still));
   }

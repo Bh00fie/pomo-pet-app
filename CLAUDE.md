@@ -74,6 +74,13 @@ The tank is a small web page (three.js r160, about 570 KB, bundled, no internet)
   and the buttons in front of it. Change `room.ts` when you change the height of something there.
 - `want.hatch` shows the egg instead of the tank, on the same canvas. The page feels the finger and
   says `warm` and `hatched`. The store decides what is in the egg.
+- `web/things.js` holds the twelve things on the sand, six from the reef and six that sank. The user picked
+  this mix of two designs on 2026-12-27, because the earlier coral (tubes with balls on the ends) looked
+  AI-made to him. `web/sculpt.js` is the kit: parts melt into each other, and the colours are painted on
+  the corners, so everything with the same material is one drawing command. Walls thinner than two and a
+  half steps of the grid get pinholes. All five designs are on the branch `design/objects`.
+- A thing stands as far from the middle of its square as fits (`ASIDE`), because the animals swim through
+  the middle. What stands there before you put something down is `found` in `tank.js`.
 - `plan.ts` holds the tank shape rules. The web page reads it too. `words.ts` holds what the screen
   says. Both are plain TypeScript.
 - The page draws 30 frames a second while animals only swim, and stops when nobody can see it.
@@ -232,7 +239,8 @@ this design. The `explore/3d-aquarium` branch stays as history. The last commit 
 
 The user agreed these rules on 2026-12-26. They are pure functions in `src/features/shop/shop.ts`.
 
-- An animal sells for its value. A new kind costs ten times what its Fry is worth. Coral 5, cave 12.
+- An animal sells for its value. A new kind costs ten times what its Fry is worth. The things cost 3 to 15.
+  The user agreed coral 5 and cave 12. The prices of the six that sank are Claude's.
 - **An unwell animal cannot be sold**, or selling would dodge the penalty for leaving early.
 - Everything costs points. The dollar prices, the mock purchase provider and its lessons are in commit
   `5812686` (`src/features/shop`) and in `docs/PLAN.md` M6a. Read them before adding real payments.

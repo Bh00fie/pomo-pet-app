@@ -72,7 +72,10 @@ export const REWARDS = {
 export const SHOP = {
   /** A new kind of animal costs this many times what a Fry of it is worth. */
   speciesPriceFactor: 10,
-  thingPrice: { coral: 5, amber: 5, tall: 4, weed: 3, star: 3, pot: 12 },
+  thingPrice: {
+    coral: 5, amber: 5, tall: 4, weed: 3, star: 3, pot: 12,
+    cup: 7, horn: 9, bottle: 6, boot: 5, record: 5, teapot: 15,
+  },
 } as const;
 
 export const STAGES = ['fry', 'juvenile', 'elder'] as const;

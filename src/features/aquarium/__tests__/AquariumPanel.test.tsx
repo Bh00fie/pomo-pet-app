@@ -122,7 +122,7 @@ describe('the shop', () => {
     useAppStore.setState({ points: 4 });
     await render(<App />);
     await press('Show: Shop');
-    await press('Buy Red coral for 5 points');
+    await press('Buy Staghorn coral for 5 points');
     expect(screen.getByText('1 point short. Sell an animal to get points.')).toBeTruthy();
     expect(aquarium.placing).toBeNull();
     await press('Buy Ocean Whale for 120 points');
@@ -150,7 +150,7 @@ describe('the shop', () => {
     useAppStore.setState({ points: 5 });
     await render(<App />);
     await press('Show: Shop');
-    await press('Buy Red coral for 5 points');
+    await press('Buy Staghorn coral for 5 points');
     expect(screen.getByText('Where does it go?')).toBeTruthy();
     expect(aquarium.edit).toBe(true);
     expect(store().points).toBe(5); // nothing is paid before it stands somewhere
@@ -159,14 +159,14 @@ describe('the shop', () => {
     expect(store().tank.decor['1,0']).toBe('coral');
     expect(store().points).toBe(0);
     expect(aquarium.edit).toBe(false);
-    expect(screen.getByText('Red coral added.')).toBeTruthy();
+    expect(screen.getByText('Staghorn coral added.')).toBeTruthy();
   });
 
   it('can be left without buying', async () => {
     useAppStore.setState({ points: 5 });
     await render(<App />);
     await press('Show: Shop');
-    await press('Buy Red coral for 5 points');
+    await press('Buy Staghorn coral for 5 points');
     await press('Not now');
     expect(aquarium.placing).toBeNull();
     expect(store().points).toBe(5);
