@@ -13,6 +13,7 @@
     "doctor": "npx expo-doctor",
     "tank": "node scripts/build-tank.mjs",
     "expo-go": "node scripts/expo-go.mjs",
+    "web:pack": "node scripts/pack-web.mjs",
     "pictures": "node scripts/draw-animals.mjs && node scripts/draw-parts.mjs"
   },
   "dependencies": {
@@ -36,6 +37,7 @@
     "react-native-reanimated": "4.7.1",
     "react-native-safe-area-context": "~5.11.1",
     "react-native-screens": "~4.31.0",
+    "react-native-web": "^0.21.4",
     "react-native-webview": "14.0.1",
     "react-native-worklets": "0.13.3",
     "zustand": "^5.0.14"

@@ -7,12 +7,20 @@
  * timer is authoritative, the notification is a courtesy.
  */
 import * as Notifications from 'expo-notifications';
+import { Platform } from 'react-native';
 
 import { NOTIFICATIONS } from '@/config';
 import type { TimerMode } from './machine';
 
+/**
+ * Never in a browser. The user finds browser notifications annoying (2026-12-27), and the tab's title
+ * already says it. Checked before anything else, because only asking for permission is annoying too.
+ */
+export const canNotify = Platform.OS !== 'web';
+
 /** Foreground presentation. Without this the banner is swallowed while the app is open. */
 export function configureNotificationHandler(): void {
+  if (!canNotify) return;
   Notifications.setNotificationHandler({
     handleNotification: async () => ({
       shouldShowBanner: true,
@@ -25,6 +33,7 @@ export function configureNotificationHandler(): void {
 
 /** Ask once, only if not already granted. Resolves to whether we may post notifications. */
 export async function ensureNotificationPermission(): Promise<boolean> {
+  if (!canNotify) return false;
   try {
     const current = await Notifications.getPermissionsAsync();
     if (current.granted) return true;

@@ -40,7 +40,7 @@ The app is one screen with one tank and three tabs: **Timer**, **Past** and **My
 3. **Merge** three animals of the same kind and size to get one of the next size: Fry, then Juvenile, then Elder. It is done in My aquarium.
 4. **Sell and buy.** An animal sells for what it is worth: a small fish 1 point, a shark 10, and three times more for each merge. Points buy new kinds of animals, coral, plants, starfish and a clay cave. A sale can be undone for a few seconds, and an unwell animal cannot be sold.
 5. **Grow the tank.** The more everything you have ever hatched is worth, the more floor squares you can add, up to 20. Selling never takes one away. Put them where you like: an L, an S, a ring.
-6. **Leave for more than 8 seconds** and the session ends with no egg, the water turns cloudy, and your newest healthy animal goes grey and sinks to the sand. The next session you finish cures it. Opening Control Center, stepping away during a break and pressing "Give up" never make an animal ill. On a computer this rule is off, because there you work in other tabs while the clock runs.
+6. **Leave for more than 8 seconds** and the session ends with no egg, the water turns cloudy, and your newest healthy animal goes grey and sinks to the sand. The next session you finish cures it. Opening Control Center, stepping away during a break and pressing "Give up" never make an animal ill. On a computer this rule is off, because there you work in other tabs while the clock runs. The browser's tab shows the time left, and says when your egg is ready.
 
 The button at the top right of the Timer tab changes day to night. Until you press it, it follows the clock: day from 7 in the morning, night from 7 in the evening. Turn the tank all the way round with a finger or the mouse. Pinch to look closer or see all of it, or use the wheel on a computer.
 
@@ -106,7 +106,7 @@ The rules of the game are plain TypeScript functions with no React, React Native
 | | |
 | --- | --- |
 | Built | Timer, 3D tank, eggs, fifteen animals, merging, sick animals, points, selling, a shop, a tank that grows, day and night, the Past calendar, a layout for computers, settings and first-launch guide |
-| Tested | 768 automated tests in 38 files and a type check, run by GitHub on every change. The screens were also clicked through in a browser |
+| Tested | 774 automated tests in 39 files and a type check, run by GitHub on every change. The screens were also clicked through in a browser |
 | Not done | The [check on a real iPhone](docs/PLAN.md#consolidated-on-device-checklist--everything-to-test-on-your-phone-all-six-milestones), starting with heat and battery over a full session |
 | After that | Decide whether to join the Apple Developer Program, then add real payments and release |
 
@@ -114,7 +114,6 @@ Known limits:
 
 - Closing the app completely in the middle of a session loses that session. It also avoids the penalty.
 - Locking the phone by hand for more than 8 seconds counts as leaving.
-- On a computer, nothing tells you that the session is over while you are in another tab.
 - Only animals of the same kind can merge.
 - Nothing can be bought with real money. The last commit with the demo payment code is `5812686`.
 - Settings has a testing panel that hatches animals and gives points. It must be removed before any release.
@@ -132,7 +131,11 @@ npx expo start      # then scan the QR code with the iPhone camera
 
 On an iPhone, Expo Go also asks you to sign in. Use the same account.
 
-To run it in a browser, use `npm run web`.
+To run it in a browser, use `npm run web`. To put the web version on a website, say which folder it will be in, and where to write it:
+
+```sh
+npm run web:pack -- /pomo ./somewhere/pomo
+```
 
 To open it on an iPhone without a computer, pack it into a folder and put that folder on any website that can send one extra header. The command says which one, and prints the address for the QR code:
 
@@ -171,7 +174,7 @@ src/store/       Saved state, its version number and its upgrades
 src/anim/        Motion settings
 src/ui/          Screen parts: text, buttons, cards and icons
 src/theme/       Colours for day and night, spacing, type, and the two layouts
-scripts/         Pack the tank, draw the pictures, pack the app for Expo Go
+scripts/         Pack the tank, draw the pictures, pack the app for Expo Go or a website
 docs/            Plans, and the pictures on this page
 ```
 

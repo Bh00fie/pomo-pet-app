@@ -47,7 +47,10 @@ side gets the wide one too. On a phone the panel of My aquarium takes 40% and th
 it as plain JavaScript with a manifest. Expo Go opens that from any https host with `exps://`, and
 without an Expo account, as long as the host sends `expo-protocol-version: 0` with `manifest.json`.
 Since 2026-12-26 it is on the preview of pull request 14 in the `mainportfolio` repo
-(`public/pomo-go/`). Pack it again and push there after a change. The browser copy is at abhinandanthour.com/pomo, behind the `/welcome` password.
+(`public/pomo-go/`). Pack it again and push there after a change. The browser copy is at
+abhinandanthour.com/pomo, behind the `/welcome` password. `npm run web:pack -- /pomo
+../mainportfolio/previews/pomo` makes that whole folder, the page around it (`scripts/web-page.html`)
+included. `app.config.js` only adds the folder's name for it.
 
 CI (`.github/workflows/ci.yml`) runs `npm ci`, type-check and tests on pull requests and on pushes
 to `main`. `expo-doctor` depends on Expo's servers, so run it by hand.
@@ -102,8 +105,8 @@ this design. The `explore/3d-aquarium` branch stays as history. The last commit 
   than a shark. Keep that order when adding one. Even a Fry shark is longer than any clownfish.
 - A new species needs: a record in `model.ts`, a length in `sizes.ts`, a price in `config`, and its
   shape in `web/creatures.js` or `web/friends.js`. Then run `npm run tank` and `npm run pictures`.
-  The second draws `assets/animals.webp`, `assets/things.webp`, and the icons and the pictures of the
-  bar (needs Chrome). React Native has no SVG here, so they are pictures.
+  The second draws `assets/animals.webp`, `assets/things.webp`, the icons, the browser tab's egg and
+  the pictures of the bar (needs Chrome). React Native has no SVG here, so they are pictures.
 - **No snakes.** The user does not want them. They are not a good symbol.
 - Each animal has a value (`pet/value.ts`). The user's rule: a small fish is 1, a shark is 10. Each
   merge step is worth three times more, so merging never changes the total.
@@ -144,6 +147,9 @@ this design. The `explore/3d-aquarium` branch stays as history. The last commit 
 - **On a computer leaving is never punished** (`timer/leaving.ts`), because you work in other tabs
   there. The user decided this on 2026-12-27. `noteBackgrounded` then opens no excursion, so `tick`
   finishes the session, also in a hidden tab. A phone's browser and an iPad keep the rule.
+- **No browser notifications, and never ask for them** (`canNotify`). The user finds them annoying. In a
+  browser the time left is in the tab's title (`useTabTitle.web.ts`), and a worker keeps it going,
+  because a hidden tab may use its own timers only once a minute.
 - Breaks are exempt. "Give up" is exempt from the penalty, but in a focus session it counts in
   `stats.abandonedSessions`.
 - The penalty keys off `lastPenaltyToken`, not `status === 'abandoned'`, which give-up also sets.
@@ -257,8 +263,6 @@ The user agreed these rules on 2026-12-26. They are pure functions in `src/featu
 
 ## Open questions for the user
 
-- On a computer nothing tells you that a session is over while you are in another tab. Offered on
-  2026-12-27: the time left in the tab's title, and a browser notification.
 - **Locking the phone by hand** during a focus session puts the app in the background. After 8s that
   is a penalty, the same as switching apps. Is that wanted?
 - "Give up" costs no sick animal, but walking away does. So the honest user is treated better.

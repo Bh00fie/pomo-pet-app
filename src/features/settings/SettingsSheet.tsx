@@ -4,6 +4,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { BottomSheet } from '@/features/aquarium/BottomSheet';
 import { getSpecies } from '@/features/pet/model';
 import { isAtSessionBound, stepSessionMinutes } from '@/features/timer/durations';
+import { canNotify } from '@/features/timer/notifications';
 import type { ReduceMotionPreference } from '@/store';
 import { selectSettings, selectSpawnSpeciesId, useAppStore } from '@/store';
 import { makeStyles, spacing, useTheme, type LookPreference } from '@/theme';
@@ -83,20 +84,22 @@ export function SettingsSheet({ onClose }: { onClose: () => void }) {
           />
         </Card>
 
-        <Card style={[styles.card, styles.line]}>
-          <View style={styles.grow}>
-            <Text variant="heading">Notifications</Text>
-            <Text color="inkSoft">When a session or a break ends.</Text>
-          </View>
-          <Switch
-            accessibilityLabel="Notifications when a session ends"
-            value={settings.notificationsEnabled}
-            onValueChange={(notificationsEnabled) => setSettings({ notificationsEnabled })}
-            trackColor={{ false: colors.line, true: colors.sea }}
-            thumbColor="#FFFFFF"
-            ios_backgroundColor={colors.line}
-          />
-        </Card>
+        {canNotify && (
+          <Card style={[styles.card, styles.line]}>
+            <View style={styles.grow}>
+              <Text variant="heading">Notifications</Text>
+              <Text color="inkSoft">When a session or a break ends.</Text>
+            </View>
+            <Switch
+              accessibilityLabel="Notifications when a session ends"
+              value={settings.notificationsEnabled}
+              onValueChange={(notificationsEnabled) => setSettings({ notificationsEnabled })}
+              trackColor={{ false: colors.line, true: colors.sea }}
+              thumbColor="#FFFFFF"
+              ios_backgroundColor={colors.line}
+            />
+          </Card>
+        )}
 
         <Card style={[styles.card, styles.line]}>
           <View style={styles.grow}>

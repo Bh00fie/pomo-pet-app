@@ -11,16 +11,17 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { OnboardingScreen } from '@/features/onboarding/OnboardingScreen';
 import { useLeaveEarlyPenalty, useSessionReward } from '@/features/pet';
-import { useStayAwake } from '@/features/timer';
+import { useStayAwake, useTabTitle } from '@/features/timer';
 import { selectHydrated, useAppStore } from '@/store';
 import { ThemeProvider, useTheme } from '@/theme';
 
-/** Renders nothing. What a finished or broken-off session does, and keeping the screen on while one
- *  runs, belong to the app and not to a screen: they must work whichever tab is open. */
+/** Renders nothing. What a finished or broken-off session does, keeping the screen on while one
+ *  runs, and the time in a browser's tab belong to the app and not to a screen: they must work whichever tab is open. */
 function SessionBridge() {
   useSessionReward();
   useLeaveEarlyPenalty();
   useStayAwake();
+  useTabTitle();
   return null;
 }
 
